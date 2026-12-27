@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     AI_PROVIDER: str = "anthropic"
     ANTHROPIC_API_KEY: str | None = None
     ANTHROPIC_MODEL: str = "claude-3-5-haiku-20241022"
+    GEMINI_API_KEY: str | None = None
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     # Payments (placeholder)
     PAYMENT_PROVIDER: Optional[str] = None

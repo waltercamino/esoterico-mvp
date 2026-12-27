@@ -10,3 +10,4 @@ python-multipart==0.0.18
 pytest==8.3.4
 httpx==0.28.1
 anthropic==0.45.2
+google-generativeai==0.8.6
