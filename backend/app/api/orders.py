@@ -129,10 +129,10 @@ async def process_order(
 ):
     """Procesa la imagen del pedido con IA y guarda el resultado."""
     order = _get_order_for_guest(db, order_id, guest_id)
-    if order.status not in PROCESSABLE_STATUSES:
+    if order.status != OrderStatus.PAID:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"Order must be in 'draft' or 'paid' status (current: '{order.status.value}')",
+            detail="Order must be paid before processing the full result",
         )
 
     image_path = (order.input_data or {}).get("image_path")
