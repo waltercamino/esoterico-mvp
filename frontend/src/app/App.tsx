@@ -1,27 +1,43 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { AnimatePresence, MotionConfig } from 'framer-motion'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { ExperiencePage } from '../features/experience/ExperiencePage'
+import { HomePage } from '../features/home/HomePage'
+import { NotFoundPage } from '../features/not-found/NotFoundPage'
+import { PaymentFailurePage } from '../features/payment/PaymentFailurePage'
+import { PaymentPendingPage } from '../features/payment/PaymentPendingPage'
+import { PaymentSuccessPage } from '../features/payment/PaymentSuccessPage'
+import { ResultPage } from '../features/result/ResultPage'
+import { TeaserPage } from '../features/teaser/TeaserPage'
+import { CinematicLayout } from '../shared/ui/CinematicLayout'
 
-function App() {
+function AppRoutes() {
+  const location = useLocation()
+
   return (
-    <BrowserRouter>
-      <div className="min-h-screen bg-gray-900 text-white">
-        <Routes>
-          <Route path="/" element={<Home />} />
+    <CinematicLayout>
+      <AnimatePresence mode="wait" initial={false}>
+        <Routes location={location} key={location.pathname}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/experiencia/:slug" element={<ExperiencePage />} />
+          <Route path="/teaser/:orderId" element={<TeaserPage />} />
+          <Route path="/resultado/:orderId" element={<ResultPage />} />
+          <Route path="/payment/success" element={<PaymentSuccessPage />} />
+          <Route path="/payment/failure" element={<PaymentFailurePage />} />
+          <Route path="/payment/pending" element={<PaymentPendingPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
-      </div>
-    </BrowserRouter>
+      </AnimatePresence>
+    </CinematicLayout>
   )
 }
 
-function Home() {
+function App() {
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="text-center">
-        <h1 className="text-5xl font-bold mb-4">Esotérico MVP</h1>
-        <p className="text-xl text-gray-400">
-          Descubre tu destino a través de experiencias personalizadas
-        </p>
-      </div>
-    </div>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </MotionConfig>
   )
 }
 

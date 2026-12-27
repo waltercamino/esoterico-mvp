@@ -1,0 +1,365 @@
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  AlertCircle,
+  ArrowLeft,
+  Download,
+  LoaderCircle,
+  LockKeyhole,
+  RotateCcw,
+  Sparkles,
+  Star,
+} from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
+import { ApiError, apiRequest } from '../../shared/lib/api'
+import { getErrorMessage } from '../../shared/lib/errors'
+import { formatReadingDate } from '../../shared/lib/format'
+import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
+import { parseReadingResult } from '../../shared/lib/reading'
+import { isValidUuid, loadReadingFromSession, saveReadingToSession } from '../../shared/lib/session'
+import { usePageTitle } from '../../shared/lib/usePageTitle'
+import { LoadingRitual } from '../../shared/ui/LoadingRitual'
+import type { ProcessOrderResponse } from '../../shared/types/api'
+
+type ResultState =
+  | { phase: 'loading' }
+  | { phase: 'ready'; payload: ProcessOrderResponse }
+  | { phase: 'error'; message: string; locked: boolean; canRetry: boolean }
+
+export function ResultPage() {
+  const { orderId } = useParams<{ orderId: string }>()
+  const validOrderId = isValidUuid(orderId)
+
+  const [attempt, setAttempt] = useState(0)
+  const [state, setState] = useState<ResultState>(() => {
+    if (validOrderId && orderId) {
+      const cached = loadReadingFromSession(orderId)
+      if (cached) {
+        return { phase: 'ready', payload: cached }
+      }
+    }
+    return { phase: 'loading' }
+  })
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  const requestRef = useRef<{ key: string; promise: Promise<ProcessOrderResponse> } | null>(null)
+  const resultCardRef = useRef<HTMLElement | null>(null)
+  const headingRef = useRef<HTMLHeadingElement | null>(null)
+
+  usePageTitle(state.phase === 'ready' ? 'Tu lectura completa' : 'Tu lectura')
+
+  useEffect(() => {
+    if (!validOrderId || !orderId) {
+      setState({
+        phase: 'error',
+        message: 'El enlace de tu lectura no es válido o está incompleto.',
+        locked: false,
+        canRetry: false,
+      })
+      return
+    }
+
+    const cached = loadReadingFromSession(orderId)
+    if (cached) {
+      setState((previous) => (previous.phase === 'ready' ? previous : { phase: 'ready', payload: cached }))
+      return
+    }
+
+    const key = `${orderId}:${attempt}`
+    if (!requestRef.current || requestRef.current.key !== key) {
+      requestRef.current = {
+        key,
+        promise: apiRequest<ProcessOrderResponse>(`/orders/${encodeURIComponent(orderId)}/process`, {
+          method: 'POST',
+        }),
+      }
+    }
+
+    let active = true
+    setState({ phase: 'loading' })
+
+    requestRef.current.promise
+      .then((payload) => {
+        if (!active) {
+          return
+        }
+        saveReadingToSession(orderId, payload)
+        setState({ phase: 'ready', payload })
+      })
+      .catch((error: unknown) => {
+        if (!active) {
+          return
+        }
+        const locked = error instanceof ApiError && error.status === 409
+        const canRetry =
+          error instanceof ApiError && !locked && (error.status === 0 || error.status >= 500)
+        setState({
+          phase: 'error',
+          message: getErrorMessage(error, 'No pudimos revelar tu lectura. Inténtalo nuevamente.'),
+          locked,
+          canRetry,
+        })
+      })
+
+    return () => {
+      active = false
+    }
+  }, [attempt, orderId, validOrderId])
+
+  useEffect(() => {
+    if (state.phase === 'ready') {
+      headingRef.current?.focus({ preventScroll: true })
+    }
+  }, [state.phase])
+
+  const reading = state.phase === 'ready' ? parseReadingResult(state.payload) : null
+  const developmentParagraphs = reading?.development
+    ? reading.development
+        .split(/\n+/)
+        .map((paragraph) => paragraph.trim())
+        .filter(Boolean)
+    : []
+
+  async function handleDownload() {
+    const node = resultCardRef.current
+    if (!node || isSaving || !validOrderId || !orderId) {
+      return
+    }
+
+    setIsSaving(true)
+    setSaveError(null)
+
+    try {
+      const { default: html2canvas } = await import('html2canvas')
+      const canvas = await html2canvas(node, {
+        backgroundColor: '#030712',
+        scale: Math.min(window.devicePixelRatio || 1, 2),
+        useCORS: true,
+        logging: false,
+      })
+      const dataUrl = canvas.toDataURL('image/png')
+      const link = document.createElement('a')
+      link.href = dataUrl
+      link.download = `lectura-esoterico-${orderId.slice(0, 8)}.png`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+    } catch {
+      setSaveError('No pudimos guardar la imagen. Inténtalo nuevamente.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  return (
+    <motion.main
+      variants={pageVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      className="mx-auto w-full max-w-4xl px-5 pb-20 pt-2 sm:px-8 sm:pt-4"
+    >
+      {state.phase === 'ready' && reading && (
+        <motion.div variants={staggerContainer} initial="hidden" animate="visible">
+          <motion.div
+            variants={fadeUp}
+            className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+          >
+            <div>
+              <p className="inline-flex items-center gap-2 rounded-full border border-amber-100/15 bg-amber-100/[0.04] px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.26em] text-amber-100/80">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Lectura completa
+              </p>
+              <p className="mt-4 font-display text-3xl font-medium text-stone-50 sm:text-4xl">
+                Tu mapa simbólico.
+              </p>
+            </div>
+            <p className="max-w-xs text-sm leading-6 text-stone-400 sm:text-right">
+              Léela con calma. Vuelve a ella cuando necesites una nueva perspectiva.
+            </p>
+          </motion.div>
+
+          <motion.div variants={fadeUp}>
+            <article
+              ref={resultCardRef}
+              className="relative overflow-hidden rounded-[2rem] border border-amber-100/15 bg-gray-950 bg-[radial-gradient(circle_at_top_right,rgba(253,230,138,0.12),transparent_48%)] p-7 text-left shadow-[0_35px_100px_-40px_rgba(0,0,0,1)] sm:p-12 lg:p-14"
+            >
+              <header className="flex items-start justify-between gap-4 border-b border-white/10 pb-6">
+                <div>
+                  <p className="font-display text-2xl font-medium leading-none text-stone-50">Esotérico</p>
+                  <p className="mt-2 text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-amber-100/60">
+                    Lectura de Manos
+                  </p>
+                </div>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-100/20 bg-amber-100/[0.06] text-amber-100/85">
+                  <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                </span>
+              </header>
+
+              <section className="pt-10 text-center">
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-amber-100/55">
+                  Tu frase de impacto
+                </p>
+                <h1
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="mt-4 text-balance font-display text-3xl font-medium italic leading-[1.12] text-amber-50 outline-none sm:text-4xl lg:text-5xl"
+                >
+                  “{reading.impactPhrase}”
+                </h1>
+              </section>
+
+              <div
+                aria-hidden="true"
+                className="my-10 h-px bg-gradient-to-r from-transparent via-amber-200/30 to-transparent"
+              />
+
+              {developmentParagraphs.length > 0 && (
+                <section aria-labelledby="reading-development">
+                  <h2
+                    id="reading-development"
+                    className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-amber-100/60"
+                  >
+                    Lo que las líneas revelan
+                  </h2>
+                  <div className="mt-4 space-y-4 text-[1.02rem] leading-8 text-stone-200/90 sm:text-[1.08rem]">
+                    {developmentParagraphs.map((paragraph, index) => (
+                      <p key={`${index}-${paragraph.slice(0, 24)}`}>{paragraph}</p>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {reading.advice && (
+                <section
+                  aria-labelledby="reading-advice"
+                  className="mt-10 rounded-2xl border border-amber-100/15 bg-amber-100/[0.05] p-6 sm:p-7"
+                >
+                  <div className="flex items-center gap-2">
+                    <Star className="h-3.5 w-3.5 text-amber-100/75" aria-hidden="true" />
+                    <h2
+                      id="reading-advice"
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-amber-100/65"
+                    >
+                      Consejo simbólico
+                    </h2>
+                  </div>
+                  <p className="mt-3 text-balance font-display text-2xl italic leading-snug text-amber-50 sm:text-[1.75rem]">
+                    {reading.advice}
+                  </p>
+                </section>
+              )}
+
+              <footer className="mt-10 flex flex-col gap-2 border-t border-white/10 pt-5 text-xs leading-5 text-stone-500 sm:flex-row sm:items-center sm:justify-between">
+                <p>Una lectura simbólica para acompañarte, no una verdad absoluta.</p>
+                <p className="whitespace-nowrap">{formatReadingDate(new Date())}</p>
+              </footer>
+            </article>
+          </motion.div>
+
+          <motion.div variants={fadeUp} className="mt-8 flex flex-col items-center gap-3">
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={isSaving}
+              aria-busy={isSaving}
+              className="inline-flex items-center justify-center gap-2.5 rounded-full bg-amber-100 px-6 py-4 text-sm font-semibold tracking-wide text-gray-950 shadow-[0_0_45px_-14px_rgba(253,230,138,0.65)] transition duration-300 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+            >
+              {isSaving ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              {isSaving ? 'Guardando tu lectura...' : 'Guardar mi lectura'}
+            </button>
+            {saveError && (
+              <p
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-rose-300/20 bg-rose-400/[0.08] px-4 py-2 text-sm text-rose-100"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {saveError}
+              </p>
+            )}
+            <p className="text-center text-xs leading-5 text-stone-500">
+              Se descargará como una imagen PNG lista para guardar o compartir.
+            </p>
+            <Link
+              to="/"
+              className="mt-2 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm text-stone-400 transition-colors hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Volver al inicio
+            </Link>
+          </motion.div>
+        </motion.div>
+      )}
+
+      {state.phase === 'error' && (
+        <div
+          role="alert"
+          className="mx-auto flex min-h-[58vh] max-w-2xl flex-col items-center justify-center text-center"
+        >
+          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-amber-100/15 bg-amber-100/[0.05] text-amber-100/80">
+            {state.locked ? (
+              <LockKeyhole className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <AlertCircle className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+            )}
+          </span>
+          <p className="mt-6 text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-amber-100/65">
+            {state.locked ? 'Paso pendiente' : 'La lectura se interrumpió'}
+          </p>
+          <h1 className="mt-4 text-balance font-display text-4xl font-medium text-stone-50 sm:text-5xl">
+            {state.locked ? 'Tu lectura aún está velada.' : 'No pudimos revelar tu lectura.'}
+          </h1>
+          <p className="mt-4 max-w-md text-pretty text-sm leading-7 text-stone-400">{state.message}</p>
+          {state.locked && (
+            <p className="mt-3 max-w-md text-pretty text-xs leading-6 text-stone-500">
+              Si ya realizaste el pago, la confirmación puede demorar unos instantes. Vuelve al paso anterior para
+              revisarlo.
+            </p>
+          )}
+          <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+            {state.canRetry && (
+              <button
+                type="button"
+                onClick={() => setAttempt((value) => value + 1)}
+                className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-5 py-3 text-sm font-semibold text-gray-950 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Intentar nuevamente
+              </button>
+            )}
+            {state.locked && validOrderId && orderId && (
+              <Link
+                to={`/teaser/${orderId}`}
+                className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-5 py-3 text-sm font-semibold text-gray-950 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+              >
+                <LockKeyhole className="h-4 w-4" aria-hidden="true" />
+                Revisar el pago
+              </Link>
+            )}
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-medium text-stone-200 transition-colors hover:border-amber-100/30 hover:text-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Volver al inicio
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <AnimatePresence>
+        {state.phase === 'loading' && (
+          <LoadingRitual
+            title="Tejiendo tu lectura completa"
+            subtitle="Estamos interpretando cada línea de tu mano. Esto puede tomar unos segundos."
+          />
+        )}
+      </AnimatePresence>
+    </motion.main>
+  )
+}
