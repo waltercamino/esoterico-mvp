@@ -1,7 +1,7 @@
 import enum
 import uuid
 from datetime import datetime
-from sqlalchemy import String, ForeignKey, Enum
+from sqlalchemy import String, ForeignKey, Enum, Text, Numeric
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .base import Base
@@ -33,6 +33,8 @@ class Order(Base):
         default=OrderStatus.DRAFT,
     )
     input_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True) # URL de imagen, datos de nacimiento, etc.
+    result_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ai_cost: Mapped[float | None] = mapped_column(Numeric(10, 4), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow)

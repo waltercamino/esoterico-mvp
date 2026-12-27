@@ -15,8 +15,12 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
-    # External Services (placeholders)
-    AI_PROVIDER: Optional[str] = None
+    # AI
+    AI_PROVIDER: str = "anthropic"
+    ANTHROPIC_API_KEY: str | None = None
+    ANTHROPIC_MODEL: str = "claude-3-5-haiku-20241022"
+
+    # Payments (placeholder)
     PAYMENT_PROVIDER: Optional[str] = None
 
     model_config = SettingsConfigDict(

@@ -1,4 +1,4 @@
 from .experience import ExperienceRead
-from .order import OrderCreate
+from .order import OrderCreate, OrderRead
 
-__all__ = ["ExperienceRead", "OrderCreate"]
+__all__ = ["ExperienceRead", "OrderCreate", "OrderRead"]

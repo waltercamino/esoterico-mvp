@@ -1,5 +1,8 @@
 import uuid
-from fastapi import Request, Response
+from fastapi import HTTPException, Request, Response, status
+
+from ..services.ai_engine import AIConfigurationError, AIService, build_ai_service
+
 
 def get_guest_id(request: Request, response: Response) -> str:
     """
@@ -18,3 +21,14 @@ def get_guest_id(request: Request, response: Response) -> str:
             samesite="lax"
         )
     return guest_id
+
+
+def get_ai_service() -> AIService:
+    """Devuelve el adaptador de IA configurado o responde 503 si falta configuración."""
+    try:
+        return build_ai_service()
+    except AIConfigurationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
