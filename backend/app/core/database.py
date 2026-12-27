@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import sessionmaker
+from ..models.base import Base
 from .config import settings
 
 engine = create_engine(
@@ -10,7 +11,7 @@ engine = create_engine(
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-Base = declarative_base()
+# Base se importa desde app.models.base para que models y Alembic compartan el mismo metadata
 
 def get_db():
     """Dependency para obtener sesión de base de datos"""
