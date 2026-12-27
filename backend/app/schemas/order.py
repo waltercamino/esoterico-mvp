@@ -16,6 +16,8 @@ class OrderRead(BaseModel):
     status: OrderStatus
     input_data: dict[str, Any] | None = None
     result_text: str | None = None
+    teaser_text: str | None = None
     ai_cost: float | None = None
+    payment_id: uuid.UUID | None = None
 
     model_config = ConfigDict(from_attributes=True)

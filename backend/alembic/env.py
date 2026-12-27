@@ -8,7 +8,7 @@ from alembic import context
 # Importar la configuración y Base de tu aplicación
 from app.core.config import settings
 from app.core.database import Base
-from app.models import user, experience, order  # IMPORTANTE: importar para que Alembic los detecte
+from app.models import user, experience, order, payment  # IMPORTANTE: importar para que Alembic los detecte
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

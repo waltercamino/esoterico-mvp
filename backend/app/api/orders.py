@@ -11,6 +11,7 @@ from ..models.experience import Experience
 from ..schemas.order import OrderCreate, OrderRead
 from ..services import storage_service
 from ..services.ai_engine import AIService, AIServiceError
+from ..services.teaser_service import generate_teaser
 from .deps import get_ai_service, get_guest_id
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
@@ -80,6 +81,43 @@ async def upload_order_image(
     db.commit()
     db.refresh(order)
     return order
+
+
+@router.post("/{order_id}/generate-teaser")
+async def generate_order_teaser(
+    order_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    guest_id: str = Depends(get_guest_id),
+):
+    """Genera un teaser gratuito para el order."""
+    order = _get_order_for_guest(db, order_id, guest_id)
+
+    if not order.input_data or "image_path" not in order.input_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Order must have an image uploaded",
+        )
+
+    if order.teaser_text:
+        return {"teaser": order.teaser_text}
+
+    try:
+        teaser = await generate_teaser(
+            order.input_data["image_path"],
+            order.experience.slug,
+        )
+
+        order.teaser_text = teaser
+        db.commit()
+
+        return {"teaser": teaser}
+
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Error generating teaser: {exc}",
+        ) from exc
 
 
 @router.post("/{order_id}/process")

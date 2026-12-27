@@ -22,8 +22,16 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str | None = None
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
-    # Payments (placeholder)
+    # Payments
     PAYMENT_PROVIDER: Optional[str] = None
+
+    # Mercado Pago
+    MERCADOPAGO_ACCESS_TOKEN: str | None = None
+    MERCADOPAGO_PUBLIC_KEY: str | None = None
+    MERCADOPAGO_WEBHOOK_URL: str = "http://localhost:8000/api/v1/payments/webhook"
+    MERCADOPAGO_SUCCESS_URL: str = "http://localhost:5173/payment/success"
+    MERCADOPAGO_FAILURE_URL: str = "http://localhost:5173/payment/failure"
+    MERCADOPAGO_PENDING_URL: str = "http://localhost:5173/payment/pending"
 
     model_config = SettingsConfigDict(
         env_file=".env",

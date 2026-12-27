@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .api import experiences, orders
+from .api import experiences, orders, payments
 
 app = FastAPI(
     title="Esotérico MVP API",
@@ -20,6 +20,7 @@ app.add_middleware(
 # Incluir routers con prefijo /api/v1
 app.include_router(experiences.router, prefix="/api/v1")
 app.include_router(orders.router, prefix="/api/v1")
+app.include_router(payments.router, prefix="/api/v1")
 
 @app.get("/")
 async def root():

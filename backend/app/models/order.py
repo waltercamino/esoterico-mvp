@@ -5,6 +5,7 @@ from sqlalchemy import String, ForeignKey, Enum, Text, Numeric
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .base import Base
+from .payment import Payment
 
 
 class OrderStatus(str, enum.Enum):
@@ -34,7 +35,13 @@ class Order(Base):
     )
     input_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True) # URL de imagen, datos de nacimiento, etc.
     result_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    teaser_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     ai_cost: Mapped[float | None] = mapped_column(Numeric(10, 4), nullable=True)
+    payment_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("payments.id", ondelete="SET NULL", name="fk_orders_payment_id_payments"),
+        nullable=True,
+    )
+    paid_at: Mapped[datetime | None] = mapped_column(nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -42,3 +49,4 @@ class Order(Base):
     # Relaciones
     user: Mapped["User | None"] = relationship(back_populates="orders")
     experience: Mapped["Experience"] = relationship(back_populates="orders")
+    payment: Mapped["Payment | None"] = relationship(foreign_keys=[payment_id])
