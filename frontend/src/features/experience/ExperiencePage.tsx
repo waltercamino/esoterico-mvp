@@ -455,6 +455,7 @@ export function ExperiencePage() {
                     id="hand-photo"
                     type="file"
                     accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                    capture="environment"
                     className="peer sr-only"
                     onChange={handleFileInput}
                     aria-describedby={validationError ? 'photo-help photo-error' : 'photo-help'}
