@@ -114,6 +114,8 @@ export function ResultPage() {
   }, [state.phase])
 
   const reading = state.phase === 'ready' ? parseReadingResult(state.payload) : null
+  const experienceInfo = state.phase === 'ready' ? state.payload.experience : undefined
+  const isTextReading = experienceInfo?.input_type === 'text'
   const developmentParagraphs = reading?.development
     ? reading.development
         .split(/\n+/)
@@ -189,7 +191,7 @@ export function ResultPage() {
                 <div>
                   <p className="font-display text-2xl font-medium leading-none text-stone-50">Esotérico</p>
                   <p className="mt-2 text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-amber-100/60">
-                    Lectura de Manos
+                    {experienceInfo?.name ?? 'Lectura de Manos'}
                   </p>
                 </div>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-100/20 bg-amber-100/[0.06] text-amber-100/85">
@@ -221,7 +223,7 @@ export function ResultPage() {
                     id="reading-development"
                     className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-amber-100/60"
                   >
-                    Lo que las líneas revelan
+                    {isTextReading ? 'Lo que los números revelan' : 'Lo que las líneas revelan'}
                   </h2>
                   <div className="mt-4 space-y-4 text-[1.02rem] leading-8 text-stone-200/90 sm:text-[1.08rem]">
                     {developmentParagraphs.map((paragraph, index) => (
@@ -356,7 +358,7 @@ export function ResultPage() {
         {state.phase === 'loading' && (
           <LoadingRitual
             title="Tejiendo tu lectura completa"
-            subtitle="Estamos interpretando cada línea de tu mano. Esto puede tomar unos segundos."
+            subtitle="Estamos interpretando tu información. Esto puede tomar unos segundos."
           />
         )}
       </AnimatePresence>

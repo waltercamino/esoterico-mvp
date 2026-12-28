@@ -17,6 +17,13 @@ SYSTEM_PROMPT = (
     "Responde en español, sin texto adicional ni bloques de código."
 )
 
+TEXT_SYSTEM_PROMPT = (
+    "Eres un intérprete simbólico experto. "
+    "Responde SOLO en formato JSON con las claves: 'frase_impacto', 'desarrollo_breve', 'consejo_simbolico'. "
+    "Tono: misterioso, empático, cinematográfico. No hagas diagnósticos médicos. "
+    "Responde en español, sin texto adicional ni bloques de código."
+)
+
 REQUIRED_KEYS = ("frase_impacto", "desarrollo_breve", "consejo_simbolico")
 
 # Precios de Claude 3.5 Haiku (USD por millón de tokens)
@@ -47,6 +54,16 @@ class AIService(ABC):
     @abstractmethod
     async def interpret_image(self, image_path: str, prompt: str, experience_slug: str) -> dict:
         """Interpreta una imagen y devuelve el JSON parseado y el costo estimado."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def interpret_text(
+        self,
+        prompt: str,
+        experience_slug: str,
+        system_prompt: str = TEXT_SYSTEM_PROMPT,
+    ) -> dict:
+        """Interpreta datos de texto y devuelve el JSON parseado y el costo estimado."""
         raise NotImplementedError
 
 
@@ -172,6 +189,52 @@ class AnthropicService(AIService):
             "model": self.model,
         }
 
+    async def interpret_text(
+        self,
+        prompt: str,
+        experience_slug: str,
+        system_prompt: str = TEXT_SYSTEM_PROMPT,
+    ) -> dict:
+        user_text = f"Experiencia: {experience_slug}. {prompt}"
+        try:
+            async with AsyncAnthropic(api_key=self.api_key) as client:
+                message = await client.messages.create(
+                    model=self.model,
+                    max_tokens=self.max_tokens,
+                    system=system_prompt,
+                    messages=[
+                        {
+                            "role": "user",
+                            "content": [{"type": "text", "text": user_text}],
+                        }
+                    ],
+                )
+        except AnthropicError as exc:
+            raise AIServiceError(f"AI provider request failed: {exc}") from exc
+
+        raw_text = "".join(
+            block.text
+            for block in message.content
+            if getattr(block, "type", None) == "text"
+        )
+        if not raw_text.strip():
+            raise AIServiceError("AI provider returned an empty response")
+
+        content = parse_ai_json(raw_text)
+        input_tokens = int(getattr(message.usage, "input_tokens", 0) or 0)
+        output_tokens = int(getattr(message.usage, "output_tokens", 0) or 0)
+
+        return {
+            "content": content,
+            "ai_cost": estimate_cost(input_tokens, output_tokens),
+            "usage": {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+            },
+            "provider": "anthropic",
+            "model": self.model,
+        }
+
 
 class GeminiService(AIService):
     def __init__(
@@ -204,6 +267,51 @@ class GeminiService(AIService):
             model = genai.GenerativeModel(self.model_name)
             response = await model.generate_content_async(
                 [full_prompt, image_part],
+                generation_config={"response_mime_type": "application/json"},
+            )
+        except GoogleAPIError as exc:
+            raise AIServiceError(f"Gemini API request failed: {exc}") from exc
+
+        try:
+            raw_text = response.text
+        except Exception as exc:
+            raise AIServiceError(f"Gemini returned no text: {exc}") from exc
+
+        if not raw_text or not raw_text.strip():
+            raise AIServiceError("Gemini returned an empty response")
+
+        content = parse_ai_json(raw_text)
+        usage_metadata = getattr(response, "usage_metadata", None)
+        input_tokens = int(getattr(usage_metadata, "prompt_token_count", 0) or 0)
+        output_tokens = int(getattr(usage_metadata, "candidates_token_count", 0) or 0)
+
+        return {
+            "content": content,
+            "ai_cost": estimate_cost(
+                input_tokens,
+                output_tokens,
+                GEMINI_INPUT_COST_PER_MILLION,
+                GEMINI_OUTPUT_COST_PER_MILLION,
+            ),
+            "usage": {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+            },
+            "provider": "gemini",
+            "model": self.model_name,
+        }
+
+    async def interpret_text(
+        self,
+        prompt: str,
+        experience_slug: str,
+        system_prompt: str = TEXT_SYSTEM_PROMPT,
+    ) -> dict:
+        full_prompt = f"{system_prompt}\n\nExperiencia: {experience_slug}. {prompt}"
+        try:
+            model = genai.GenerativeModel(self.model_name)
+            response = await model.generate_content_async(
+                [full_prompt],
                 generation_config={"response_mime_type": "application/json"},
             )
         except GoogleAPIError as exc:

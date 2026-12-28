@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { apiRequest } from '../../shared/lib/api'
 import { getErrorMessage } from '../../shared/lib/errors'
 import { formatPrice } from '../../shared/lib/format'
@@ -24,17 +24,29 @@ type TeaserStatus = 'loading' | 'ready' | 'error'
 
 export function TeaserPage() {
   const { orderId } = useParams<{ orderId: string }>()
+  const location = useLocation()
+  const navigationInputType = (location.state as { inputType?: string } | null)?.inputType
   const validOrderId = isValidUuid(orderId)
 
   const [status, setStatus] = useState<TeaserStatus>('loading')
   const [teaser, setTeaser] = useState('')
   const [errorMessage, setErrorMessage] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [experience, setExperience] = useState<Experience | null>(null)
+  const [experiences, setExperiences] = useState<Experience[]>([])
+  const [teaserExperienceSlug, setTeaserExperienceSlug] = useState<string | null>(null)
   const [isPaying, setIsPaying] = useState(false)
   const [payError, setPayError] = useState<string | null>(null)
 
   const requestRef = useRef<{ key: string; promise: Promise<TeaserResponse> } | null>(null)
+
+  const experience =
+    (teaserExperienceSlug
+      ? experiences.find((item) => item.slug === teaserExperienceSlug)
+      : null) ??
+    experiences.find((item) => item.slug === 'lectura-de-manos') ??
+    experiences[0] ??
+    null
+  const isTextExperience = (navigationInputType ?? experience?.input_type) === 'text'
 
   usePageTitle('Tu primera señal')
 
@@ -45,12 +57,11 @@ export function TeaserPage() {
         if (!active) {
           return
         }
-        const main = list.find((item) => item.slug === 'lectura-de-manos') ?? list[0] ?? null
-        setExperience(main)
+        setExperiences(list)
       })
       .catch(() => {
         if (active) {
-          setExperience(null)
+          setExperiences([])
         }
       })
     return () => {
@@ -85,6 +96,9 @@ export function TeaserPage() {
           return
         }
         setTeaser(data.teaser)
+        if (data.experience?.slug) {
+          setTeaserExperienceSlug(data.experience.slug)
+        }
         setStatus('ready')
       })
       .catch((error: unknown) => {
@@ -181,7 +195,7 @@ export function TeaserPage() {
             </blockquote>
             <figcaption className="relative mt-7 flex items-center justify-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-stone-500">
               <span className="h-1 w-1 rounded-full bg-amber-200/70" aria-hidden="true" />
-              Interpretación simbólica de tu fotografía
+              {isTextExperience ? 'Interpretación simbólica de tus datos' : 'Interpretación simbólica de tu fotografía'}
               <span className="h-1 w-1 rounded-full bg-amber-200/70" aria-hidden="true" />
             </figcaption>
           </motion.figure>
@@ -203,8 +217,9 @@ export function TeaserPage() {
                   Lo que esta frase apenas roza.
                 </h2>
                 <p className="mt-3 text-sm leading-7 text-stone-400">
-                  La lectura completa profundiza en tus trazos y te entrega una interpretación más amplia junto a un
-                  consejo simbólico para este momento. Es un pago único, sin suscripciones.
+                  {isTextExperience
+                    ? 'La lectura completa profundiza en tus números y te entrega una interpretación más amplia junto a un consejo simbólico para este momento. Es un pago único, sin suscripciones.'
+                    : 'La lectura completa profundiza en tus trazos y te entrega una interpretación más amplia junto a un consejo simbólico para este momento. Es un pago único, sin suscripciones.'}
                 </p>
               </div>
 
@@ -288,8 +303,12 @@ export function TeaserPage() {
       <AnimatePresence>
         {status === 'loading' && (
           <LoadingRitual
-            title="Leyendo las líneas de tu mano"
-            subtitle="Estamos preparando tu primera señal. Puede tomar unos segundos."
+            title={isTextExperience ? 'Leyendo tus números' : 'Leyendo las líneas de tu mano'}
+            subtitle={
+              isTextExperience
+                ? 'Estamos preparando tu primera señal a partir de tus datos. Puede tomar unos segundos.'
+                : 'Estamos preparando tu primera señal. Puede tomar unos segundos.'
+            }
           />
         )}
       </AnimatePresence>

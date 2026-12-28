@@ -10,6 +10,12 @@ export interface Experience {
   input_type: string
 }
 
+export interface ExperienceSummary {
+  slug: string
+  name: string
+  input_type: string
+}
+
 export interface CreateOrderResponse {
   order_id: string
   status: OrderStatus
@@ -29,6 +35,7 @@ export interface Order {
 
 export interface TeaserResponse {
   teaser: string
+  experience?: ExperienceSummary
 }
 
 export interface PaymentPreferenceResponse {
@@ -50,4 +57,5 @@ export interface ProcessOrderResponse {
   result_text: string
   ai_cost: number | null
   result?: ReadingResult
+  experience?: ExperienceSummary
 }

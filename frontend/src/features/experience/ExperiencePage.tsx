@@ -198,7 +198,7 @@ export function ExperiencePage() {
           }),
         })
 
-        navigate(`/teaser/${created.order_id}`)
+        navigate(`/teaser/${created.order_id}`, { state: { inputType: 'text' } })
       } catch (error) {
         setSubmitError(getErrorMessage(error, 'No pudimos preparar tu lectura. Inténtalo nuevamente.'))
         setIsSubmitting(false)
@@ -228,7 +228,7 @@ export function ExperiencePage() {
         body: formData,
       })
 
-      navigate(`/teaser/${created.order_id}`)
+      navigate(`/teaser/${created.order_id}`, { state: { inputType: 'image' } })
     } catch (error) {
       setSubmitError(getErrorMessage(error, 'No pudimos preparar tu lectura. Inténtalo nuevamente.'))
       setIsSubmitting(false)

@@ -2,11 +2,13 @@ from datetime import datetime
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db
 from ..models.order import Order, OrderStatus
 from ..models.payment import Payment, PaymentStatus
+from ..schemas.order import NumerologyInput
 from ..services.payment_service import PaymentServiceError, build_payment_service
 from .deps import get_guest_id
 
@@ -24,12 +26,6 @@ async def create_payment_preference(
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
-    if not order.input_data or "image_path" not in order.input_data:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Order must have an image uploaded",
-        )
-
     if order.status not in [OrderStatus.DRAFT, OrderStatus.PENDING_PAYMENT]:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -39,6 +35,21 @@ async def create_payment_preference(
     experience = order.experience
     if not experience:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experience not found")
+
+    input_data = order.input_data or {}
+    if experience.input_type == "text":
+        try:
+            NumerologyInput.model_validate(input_data)
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Datos de entrada inválidos: se requieren full_name y birth_date (AAAA-MM-DD).",
+            ) from exc
+    elif "image_path" not in input_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Order must have an image uploaded",
+        )
 
     existing_payment = db.query(Payment).filter(Payment.order_id == order.id).first()
     if existing_payment and existing_payment.status == PaymentStatus.APPROVED:

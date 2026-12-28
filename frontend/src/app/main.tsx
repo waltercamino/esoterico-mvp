@@ -3,8 +3,8 @@ import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import '../styles/globals.css'
 
-// Registro PWA
-if ('serviceWorker' in navigator) {
+// Registro PWA (solo en builds de producción; en dev /sw.js no existe)
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').then(registration => {
       console.log('SW registered: ', registration);
