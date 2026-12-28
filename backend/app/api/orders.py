@@ -2,13 +2,14 @@ import json
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db
 from ..models.order import Order, OrderStatus
 from ..models.experience import Experience
-from ..schemas.order import OrderCreate, OrderRead
+from ..schemas.order import NumerologyInput, OrderCreate, OrderRead
 from ..services import storage_service
 from ..services.ai_engine import AIService, AIServiceError
 from ..services.teaser_service import generate_teaser
@@ -42,6 +43,15 @@ def create_order(
     ).first()
     if not experience:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experience not found or inactive")
+
+    if experience.input_type == "text":
+        try:
+            NumerologyInput.model_validate(order_in.input_data or {})
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Datos de entrada inválidos: se requieren full_name y birth_date (AAAA-MM-DD).",
+            ) from exc
 
     new_order = Order(
         guest_id=guest_id,

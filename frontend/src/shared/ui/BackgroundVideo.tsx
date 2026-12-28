@@ -26,10 +26,10 @@ export function BackgroundVideo({ src = '/welcome-ritual.mp4', poster }: Backgro
   }, [])
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-gray-950">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-mystic-900">
       <video
         ref={videoRef}
-        className="h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover opacity-80"
         autoPlay
         muted
         loop
@@ -40,11 +40,9 @@ export function BackgroundVideo({ src = '/welcome-ritual.mp4', poster }: Backgro
         <source src={src} type="video/mp4" />
       </video>
 
-      {/* Overlays para asegurar la legibilidad del texto */}
-      <div className="absolute inset-0 bg-black/55" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,transparent_0%,rgba(3,7,18,0.62)_78%)]" />
-      <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-gray-950/85 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-gray-950 via-gray-950/70 to-transparent" />
+      {/* Overlays ligeros: centro transparente para lucir el vídeo, bordes oscuros para legibilidad */}
+      <div className="absolute inset-0 bg-gradient-to-b from-gray-950/60 via-transparent to-gray-950/90" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(3,7,18,0.8)_100%)]" />
     </div>
   )
 }

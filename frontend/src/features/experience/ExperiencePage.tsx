@@ -41,7 +41,12 @@ export function ExperiencePage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const [fullName, setFullName] = useState('')
+  const [birthDate, setBirthDate] = useState('')
+
   const dragDepth = useRef(0)
+
+  const isTextExperience = experience?.input_type === 'text'
 
   usePageTitle(experience?.name ?? 'Tu lectura')
 
@@ -166,6 +171,41 @@ export function ExperiencePage() {
     if (!experience || isSubmitting) {
       return
     }
+
+    if (isTextExperience) {
+      const trimmedName = fullName.trim()
+      const trimmedDate = birthDate.trim()
+
+      if (!trimmedName) {
+        setValidationError('Escribe tu nombre completo para continuar.')
+        return
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+        setValidationError('Indica tu fecha de nacimiento con formato AAAA-MM-DD.')
+        return
+      }
+
+      setValidationError(null)
+      setSubmitError(null)
+      setIsSubmitting(true)
+
+      try {
+        const created = await apiRequest<CreateOrderResponse>('/orders/', {
+          method: 'POST',
+          body: JSON.stringify({
+            experience_id: experience.id,
+            input_data: { full_name: trimmedName, birth_date: trimmedDate },
+          }),
+        })
+
+        navigate(`/teaser/${created.order_id}`)
+      } catch (error) {
+        setSubmitError(getErrorMessage(error, 'No pudimos preparar tu lectura. Inténtalo nuevamente.'))
+        setIsSubmitting(false)
+      }
+      return
+    }
+
     if (!file) {
       setValidationError('Elige una fotografía de tu mano para continuar.')
       return
@@ -373,8 +413,9 @@ export function ExperiencePage() {
           </motion.ul>
 
           <motion.p variants={fadeUp} className="mt-8 max-w-md text-xs leading-5 text-stone-500">
-            Tu fotografía se usa únicamente para generar esta lectura y no se comparte con terceros. Esta experiencia
-            es simbólica y no reemplaza asesoramiento médico, legal ni financiero.
+            {isTextExperience
+              ? 'Tus datos se usan únicamente para generar esta lectura y no se comparten con terceros. Esta experiencia es simbólica y no reemplaza asesoramiento médico, legal ni financiero.'
+              : 'Tu fotografía se usa únicamente para generar esta lectura y no se comparte con terceros. Esta experiencia es simbólica y no reemplaza asesoramiento médico, legal ni financiero.'}
           </motion.p>
         </motion.section>
 
@@ -397,7 +438,7 @@ export function ExperiencePage() {
                   Paso 1 de 3
                 </p>
                 <h2 id="upload-title" className="mt-2 font-display text-3xl font-medium text-stone-50 sm:text-4xl">
-                  Sube tu fotografía
+                  {isTextExperience ? 'Completa tus datos' : 'Sube tu fotografía'}
                 </h2>
               </div>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-100/15 bg-amber-100/[0.05] text-amber-100/80">
@@ -406,7 +447,45 @@ export function ExperiencePage() {
             </div>
 
             <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="relative">
-              {file && previewUrl ? (
+              {isTextExperience ? (
+                <div className="space-y-5">
+                  <div>
+                    <label
+                      htmlFor="full-name"
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-amber-100/60"
+                    >
+                      Nombre completo
+                    </label>
+                    <input
+                      id="full-name"
+                      type="text"
+                      value={fullName}
+                      onChange={(event) => setFullName(event.target.value)}
+                      placeholder="Como aparece en tu acta de nacimiento"
+                      autoComplete="name"
+                      className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-stone-100 placeholder:text-stone-500 focus:border-amber-100/40 focus:outline-none focus:ring-2 focus:ring-amber-200/40"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="birth-date"
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-amber-100/60"
+                    >
+                      Fecha de nacimiento
+                    </label>
+                    <input
+                      id="birth-date"
+                      type="date"
+                      value={birthDate}
+                      onChange={(event) => setBirthDate(event.target.value)}
+                      className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-stone-100 focus:border-amber-100/40 focus:outline-none focus:ring-2 focus:ring-amber-200/40"
+                    />
+                    <p id="birth-help" className="mt-2 text-sm leading-6 text-stone-400">
+                      Usaremos tu nombre y fecha de nacimiento para calcular tus números.
+                    </p>
+                  </div>
+                </div>
+              ) : file && previewUrl ? (
                 <div>
                   <div className="overflow-hidden rounded-2xl border border-amber-100/15 bg-black/40">
                     <div className="flex aspect-[4/3] items-center justify-center">
@@ -522,9 +601,11 @@ export function ExperiencePage() {
 
               <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs leading-5 text-stone-500">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-amber-100/60" aria-hidden="true" />
-                {file
-                  ? 'Tu imagen está lista para ser leída.'
-                  : `Lectura completa por ${fullPrice}. Primero verás una frase gratis.`}
+                {isTextExperience
+                  ? `Lectura completa por ${fullPrice}. Primero verás una frase gratis.`
+                  : file
+                    ? 'Tu imagen está lista para ser leída.'
+                    : `Lectura completa por ${fullPrice}. Primero verás una frase gratis.`}
               </p>
             </form>
           </div>
@@ -535,7 +616,11 @@ export function ExperiencePage() {
         {isSubmitting && (
           <LoadingRitual
             title="Preparando tu ritual"
-            subtitle="Estamos guardando tu fotografía y abriendo el portal hacia tu primera señal."
+            subtitle={
+              isTextExperience
+                ? 'Estamos guardando tus datos y abriendo el portal hacia tu primera señal.'
+                : 'Estamos guardando tu fotografía y abriendo el portal hacia tu primera señal.'
+            }
           />
         )}
       </AnimatePresence>

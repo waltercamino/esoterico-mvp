@@ -1,8 +1,15 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 import uuid
 from typing import Any
 
 from ..models.order import OrderStatus
+
+
+class NumerologyInput(BaseModel):
+    """Datos de entrada para la experiencia de Numerología."""
+
+    birth_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")  # formato YYYY-MM-DD
+    full_name: str = Field(min_length=2)
 
 
 class OrderCreate(BaseModel):

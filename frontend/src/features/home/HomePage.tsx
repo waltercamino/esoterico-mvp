@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ArrowRight, Fingerprint, LockKeyhole, ShieldCheck, Sparkles, UploadCloud, WandSparkles } from 'lucide-react'
+import { ArrowRight, Fingerprint, LockKeyhole, ShieldCheck, Sparkles, UploadCloud, Volume2, VolumeX, WandSparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
@@ -26,7 +26,7 @@ const steps = [
 
 export function HomePage() {
   usePageTitle('Lecturas que te nombran')
-  const { enableSound } = useAudio()
+  const { soundOn, enableSound } = useAudio()
 
   const handleStart = () => {
     enableSound()
@@ -51,7 +51,7 @@ export function HomePage() {
         >
           <motion.p
             variants={fadeUp}
-            className="inline-flex items-center gap-2 rounded-full border border-amber-100/15 bg-amber-100/[0.04] px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.26em] text-amber-100/80"
+            className="inline-flex items-center gap-2 rounded-full border border-amber-100/10 bg-amber-100/[0.04] px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.26em] text-amber-100/80"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Un ritual para este momento
@@ -63,7 +63,7 @@ export function HomePage() {
           >
             Lo que buscas
             <br />
-            <span className="italic text-amber-100/90">ya está en tus manos.</span>
+            <span className="italic text-mystic-light/90">ya está en tus manos.</span>
           </motion.h1>
 
           <motion.p
@@ -80,6 +80,11 @@ export function HomePage() {
               onClick={handleStart}
               className="group inline-flex items-center justify-center gap-3 rounded-full bg-amber-100 px-7 py-4 text-sm font-semibold tracking-wide text-gray-950 shadow-[0_0_45px_-12px_rgba(253,230,138,0.65)] transition duration-300 hover:bg-amber-50 hover:shadow-[0_0_55px_-10px_rgba(253,230,138,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
             >
+              {soundOn ? (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-4 w-4 opacity-70" aria-hidden="true" />
+              )}
               Comenzar mi lectura
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
@@ -123,12 +128,12 @@ export function HomePage() {
             aria-hidden="true"
             className="absolute -inset-8 rounded-[3rem] bg-[radial-gradient(circle_at_50%_35%,rgba(253,230,138,0.18),transparent_60%)] blur-2xl"
           />
-          <div className="relative overflow-hidden rounded-[2.25rem] border border-amber-100/15 bg-gradient-to-b from-white/[0.09] via-white/[0.04] to-transparent p-7 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-9">
+          <div className="relative overflow-hidden rounded-[2.25rem] border border-white/5 bg-gradient-to-b from-white/[0.06] via-white/[0.03] to-transparent p-7 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-9">
             <div className="flex items-center justify-between gap-4">
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.32em] text-amber-100/65">
                 Lectura de manos
               </p>
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[0.65rem] uppercase tracking-[0.2em] text-stone-400">
+              <span className="rounded-full border border-white/5 bg-white/5 px-3 py-1 text-[0.65rem] uppercase tracking-[0.2em] text-stone-400">
                 Simbólica
               </span>
             </div>
@@ -148,7 +153,7 @@ export function HomePage() {
               </p>
             </blockquote>
 
-            <div className="mt-7 flex items-center justify-center gap-2 border-t border-white/10 pt-5 text-xs text-stone-500">
+            <div className="mt-7 flex items-center justify-center gap-2 border-t border-white/5 pt-5 text-xs text-stone-500">
               <Sparkles className="h-3.5 w-3.5 text-amber-100/70" aria-hidden="true" />
               Una lectura para mirarte de otra manera
             </div>
@@ -180,7 +185,7 @@ export function HomePage() {
           variants={staggerContainer}
           initial="hidden"
           animate="visible"
-          className="grid gap-px overflow-hidden rounded-[2rem] border border-white/10 bg-white/10 sm:grid-cols-3"
+          className="shadow-glow-gold grid gap-px overflow-hidden rounded-[2rem] border border-white/5 bg-white/5 sm:grid-cols-3"
         >
           {steps.map((step, index) => {
             const Icon = step.icon
@@ -188,13 +193,13 @@ export function HomePage() {
               <motion.article
                 key={step.title}
                 variants={fadeUp}
-                className="relative bg-gray-950/80 p-7 backdrop-blur-xl sm:p-8"
+                className="relative bg-mystic-800/80 p-7 backdrop-blur-xl sm:p-8"
               >
                 <div className="flex items-center justify-between gap-4">
                   <span className="font-display text-4xl italic text-amber-100/40" aria-hidden="true">
                     0{index + 1}
                   </span>
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-100/15 bg-amber-100/[0.05] text-amber-100/85">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-100/10 bg-amber-100/[0.05] text-amber-100/85">
                     <Icon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                   </span>
                 </div>

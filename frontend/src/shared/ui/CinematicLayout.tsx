@@ -12,28 +12,28 @@ export function CinematicLayout({ children }: CinematicLayoutProps) {
   const shouldReduceMotion = useReducedMotion()
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-gray-950 text-stone-100">
+    <div className="relative min-h-screen overflow-x-hidden bg-mystic-900 text-stone-100">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(76,55,96,0.55),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(120,82,40,0.26),_transparent_50%),linear-gradient(180deg,#050507_0%,#0b0a10_50%,#050507_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(120,82,40,0.35),_transparent_55%),radial-gradient(ellipse_at_bottom_right,_rgba(212,175,55,0.16),_transparent_50%),linear-gradient(180deg,#050507_0%,#0b0a10_50%,#050507_100%)]" />
         <div className="bg-star-field absolute inset-0 opacity-45" />
         <motion.div
-          className="absolute -left-40 top-[-12%] h-[34rem] w-[34rem] rounded-full bg-violet-400/10 blur-[130px]"
+          className="absolute -left-40 top-[-12%] h-[34rem] w-[34rem] rounded-full bg-amber-300/[0.08] blur-[130px]"
           animate={shouldReduceMotion ? undefined : { x: [0, 70, 0], y: [0, 45, 0], scale: [1, 1.15, 1] }}
           transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
         />
         <motion.div
-          className="absolute -right-32 top-[24%] h-[30rem] w-[30rem] rounded-full bg-amber-400/10 blur-[120px]"
+          className="absolute -right-32 top-[24%] h-[30rem] w-[30rem] rounded-full bg-amber-300/10 blur-[120px]"
           animate={shouldReduceMotion ? undefined : { x: [0, -55, 0], y: [0, 60, 0], scale: [1, 1.18, 1] }}
           transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
         />
         <motion.div
-          className="absolute bottom-[-18%] left-[28%] h-[26rem] w-[26rem] rounded-full bg-rose-400/[0.06] blur-[120px]"
+          className="absolute bottom-[-18%] left-[28%] h-[26rem] w-[26rem] rounded-full bg-amber-500/[0.06] blur-[120px]"
           animate={shouldReduceMotion ? undefined : { x: [0, 40, 0], y: [0, -40, 0], scale: [1, 1.1, 1] }}
           transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut', delay: 4 }}
         />
         <div className="bg-grain absolute inset-0 opacity-[0.05] mix-blend-soft-light" />
-        <div className="absolute inset-0 bg-black/60" />
-        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-gray-950 to-transparent" />
+        <div className="absolute inset-0 bg-black/50" />
+        <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-mystic-900 to-transparent" />
       </div>
 
       <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
