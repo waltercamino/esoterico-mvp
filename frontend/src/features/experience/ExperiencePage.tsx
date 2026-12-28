@@ -24,6 +24,14 @@ import type { CreateOrderResponse, Experience, Order } from '../../shared/types/
 
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const INTRO_EXPERIENCES = new Set(['lectura-de-manos', 'numerologia'])
+
+const getIntroVideo = (slug: string) => {
+  if (slug === 'numerologia') {
+    return '/welcome-numerology.mp4'
+  }
+  return '/welcome-ritual.mp4'
+}
 
 type LoadState = 'loading' | 'ready' | 'notFound' | 'error'
 
@@ -44,7 +52,7 @@ export function ExperiencePage() {
 
   const [fullName, setFullName] = useState('')
   const [birthDate, setBirthDate] = useState('')
-  const [showIntro, setShowIntro] = useState(slug === 'lectura-de-manos')
+  const [showIntro, setShowIntro] = useState(() => INTRO_EXPERIENCES.has(slug))
 
   const dragDepth = useRef(0)
 
@@ -53,7 +61,7 @@ export function ExperiencePage() {
   usePageTitle(experience?.name ?? 'Tu lectura')
 
   useEffect(() => {
-    setShowIntro(slug === 'lectura-de-manos')
+    setShowIntro(INTRO_EXPERIENCES.has(slug))
   }, [slug])
 
   useEffect(() => {
@@ -100,12 +108,16 @@ export function ExperiencePage() {
     }
   }, [previewUrl])
 
-  const introVisible = showIntro && slug === 'lectura-de-manos'
+  const introVisible = showIntro && INTRO_EXPERIENCES.has(slug)
 
   const renderWithIntro = (content: ReactNode) => (
     <>
       {introVisible && (
-        <IntroBubble src="/welcome-ritual.mp4" onClose={() => setShowIntro(false)} />
+        <IntroBubble
+          key={slug}
+          src={getIntroVideo(slug)}
+          onClose={() => setShowIntro(false)}
+        />
       )}
       <div
         aria-hidden={introVisible || undefined}
