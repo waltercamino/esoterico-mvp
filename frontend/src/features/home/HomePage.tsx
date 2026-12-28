@@ -3,6 +3,8 @@ import { ArrowRight, Fingerprint, LockKeyhole, ShieldCheck, Sparkles, UploadClou
 import { Link } from 'react-router-dom'
 import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
+import { useAudio } from '../../shared/ui/AudioController'
+import { BackgroundVideo } from '../../shared/ui/BackgroundVideo'
 
 const steps = [
   {
@@ -24,15 +26,22 @@ const steps = [
 
 export function HomePage() {
   usePageTitle('Lecturas que te nombran')
+  const { enableSound } = useAudio()
+
+  const handleStart = () => {
+    enableSound()
+  }
 
   return (
-    <motion.main
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      className="mx-auto w-full max-w-6xl px-5 pb-16 pt-4 sm:px-8 sm:pt-8"
-    >
+    <>
+      <BackgroundVideo src="/welcome-ritual.mp4" />
+      <motion.main
+        variants={pageVariants}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-16 pt-4 sm:px-8 sm:pt-8"
+      >
       <section className="grid items-center gap-14 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
         <motion.div
           variants={staggerContainer}
@@ -50,7 +59,7 @@ export function HomePage() {
 
           <motion.h1
             variants={fadeUp}
-            className="mt-6 text-balance font-display text-[3.4rem] font-medium leading-[0.92] tracking-[-0.02em] text-stone-50 sm:text-7xl lg:text-[5.2rem]"
+            className="text-shadow-soft mt-6 text-balance font-display text-[3.4rem] font-medium leading-[0.92] tracking-[-0.02em] text-stone-50 sm:text-7xl lg:text-[5.2rem]"
           >
             Lo que buscas
             <br />
@@ -59,7 +68,7 @@ export function HomePage() {
 
           <motion.p
             variants={fadeUp}
-            className="mt-7 max-w-xl text-pretty text-base leading-8 text-stone-300/90 sm:text-lg"
+            className="text-shadow-soft mt-7 max-w-xl text-pretty text-base leading-8 text-stone-200 sm:text-lg"
           >
             Una pausa para mirar lo que suele pasar desapercibido. Sube una fotografía de tu mano y recibe una
             lectura simbólica creada para este instante de tu historia.
@@ -68,6 +77,7 @@ export function HomePage() {
           <motion.div variants={fadeUp} className="mt-9 flex flex-col gap-4 sm:flex-row sm:items-center">
             <Link
               to="/experiencia/lectura-de-manos"
+              onClick={handleStart}
               className="group inline-flex items-center justify-center gap-3 rounded-full bg-amber-100 px-7 py-4 text-sm font-semibold tracking-wide text-gray-950 shadow-[0_0_45px_-12px_rgba(253,230,138,0.65)] transition duration-300 hover:bg-amber-50 hover:shadow-[0_0_55px_-10px_rgba(253,230,138,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
             >
               Comenzar mi lectura
@@ -195,6 +205,7 @@ export function HomePage() {
           })}
         </motion.div>
       </section>
-    </motion.main>
+      </motion.main>
+    </>
   )
 }

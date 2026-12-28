@@ -8,6 +8,7 @@ import { PaymentPendingPage } from '../features/payment/PaymentPendingPage'
 import { PaymentSuccessPage } from '../features/payment/PaymentSuccessPage'
 import { ResultPage } from '../features/result/ResultPage'
 import { TeaserPage } from '../features/teaser/TeaserPage'
+import { AudioProvider } from '../shared/ui/AudioController'
 import { CinematicLayout } from '../shared/ui/CinematicLayout'
 
 function AppRoutes() {
@@ -35,7 +36,9 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
-        <AppRoutes />
+        <AudioProvider>
+          <AppRoutes />
+        </AudioProvider>
       </BrowserRouter>
     </MotionConfig>
   )

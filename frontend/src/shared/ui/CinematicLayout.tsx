@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { AudioToggleButton } from './AudioController'
 
 interface CinematicLayoutProps {
   children: ReactNode
@@ -48,10 +49,13 @@ export function CinematicLayout({ children }: CinematicLayoutProps) {
             Esotérico
           </span>
         </Link>
-        <span className="hidden items-center gap-2 text-[0.68rem] font-medium uppercase tracking-[0.28em] text-stone-500 sm:flex">
-          <span className="h-1 w-1 rounded-full bg-amber-200/70" aria-hidden="true" />
-          Lecturas que te nombran
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="hidden items-center gap-2 text-[0.68rem] font-medium uppercase tracking-[0.28em] text-stone-500 sm:flex">
+            <span className="h-1 w-1 rounded-full bg-amber-200/70" aria-hidden="true" />
+            Lecturas que te nombran
+          </span>
+          <AudioToggleButton />
+        </div>
       </header>
 
       <div className="relative z-10">{children}</div>
