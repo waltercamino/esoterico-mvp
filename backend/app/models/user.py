@@ -9,6 +9,8 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     email: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
+    name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     auth_provider: Mapped[str | None] = mapped_column(String(50), nullable=True) # 'google', 'apple', 'email'
     created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
 

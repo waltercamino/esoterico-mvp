@@ -1,11 +1,58 @@
 import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Sparkles } from 'lucide-react'
+import { LogOut, Sparkles, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AudioToggleButton } from './AudioController'
+import { AuthModal } from './AuthModal'
+import { useAuth } from './AuthController'
 
 interface CinematicLayoutProps {
   children: ReactNode
+}
+
+function AuthControl() {
+  const { user, isLoading, openAuthModal, logout } = useAuth()
+
+  if (isLoading) {
+    return (
+      <span
+        aria-hidden="true"
+        className="h-9 w-24 animate-pulse rounded-full border border-white/5 bg-white/5"
+      />
+    )
+  }
+
+  if (user) {
+    return (
+      <div className="flex items-center gap-2">
+        <span
+          className="hidden max-w-[9rem] truncate text-xs font-medium text-stone-300 sm:inline"
+          title={user.email ?? undefined}
+        >
+          {user.name || user.email || 'Tu cuenta'}
+        </span>
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 text-xs font-medium text-stone-300 transition-colors hover:border-amber-100/30 hover:text-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950"
+        >
+          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+          Salir
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={openAuthModal}
+      className="inline-flex h-9 items-center gap-2 rounded-full border border-amber-100/20 bg-amber-100/[0.06] px-4 text-xs font-semibold uppercase tracking-[0.14em] text-amber-50 transition duration-300 hover:border-amber-100/40 hover:bg-amber-100/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950"
+    >
+      <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
+      Ingresar
+    </button>
+  )
 }
 
 export function CinematicLayout({ children }: CinematicLayoutProps) {
@@ -49,11 +96,12 @@ export function CinematicLayout({ children }: CinematicLayoutProps) {
             Esotérico
           </span>
         </Link>
-        <div className="flex items-center gap-3">
-          <span className="hidden items-center gap-2 text-[0.68rem] font-medium uppercase tracking-[0.28em] text-stone-500 sm:flex">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <span className="hidden items-center gap-2 text-[0.68rem] font-medium uppercase tracking-[0.28em] text-stone-500 lg:flex">
             <span className="h-1 w-1 rounded-full bg-amber-200/70" aria-hidden="true" />
             Lecturas que te nombran
           </span>
+          <AuthControl />
           <AudioToggleButton />
         </div>
       </header>
@@ -64,6 +112,8 @@ export function CinematicLayout({ children }: CinematicLayoutProps) {
         <p>Esotérico · Un espacio para leer lo que aún no tiene nombre.</p>
         <p className="text-stone-600">Lecturas simbólicas, no diagnósticos ni certezas absolutas.</p>
       </footer>
+
+      <AuthModal />
     </div>
   )
 }

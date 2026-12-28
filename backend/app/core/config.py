@@ -15,12 +15,39 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # Entorno y sesión de usuario
+    ENVIRONMENT: str = "development"
+    FRONTEND_URL: str = "http://localhost:5173"
+    SESSION_COOKIE_NAME: str = "esoterico_session"
+    SESSION_EXPIRE_DAYS: int = 30
+    OAUTH_STATE_EXPIRE_SECONDS: int = 600
+
+    # OAuth social
+    GOOGLE_CLIENT_ID: str | None = None
+    GOOGLE_CLIENT_SECRET: str | None = None
+    GOOGLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/google/callback"
+    APPLE_CLIENT_ID: str | None = None
+    APPLE_TEAM_ID: str | None = None
+    APPLE_KEY_ID: str | None = None
+    APPLE_PRIVATE_KEY: str | None = None
+    APPLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/apple/callback"
+
     # AI
     AI_PROVIDER: str = "anthropic"
+    AI_PROVIDER_PRIORITY: str = "gemini,anthropic,openrouter"
+    AI_PROVIDER_TIMEOUT_SECONDS: float = 30.0
     ANTHROPIC_API_KEY: str | None = None
     ANTHROPIC_MODEL: str = "claude-3-5-haiku-20241022"
+    ANTHROPIC_BASE_URL: str | None = None
     GEMINI_API_KEY: str | None = None
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    OPENROUTER_API_KEY: str | None = None
+    OPENROUTER_MODEL: str = "google/gemini-2.5-flash-lite"
+    OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
+    OPENROUTER_SITE_URL: str = "http://localhost:5173"
+    OPENROUTER_APP_NAME: str = "Esoterico MVP"
+    AI_HEALTH_TTL_SECONDS: int = 300
+    AI_HEALTH_MONITOR_INTERVAL_SECONDS: int = 120
 
     # Payments
     PAYMENT_PROVIDER: Optional[str] = None

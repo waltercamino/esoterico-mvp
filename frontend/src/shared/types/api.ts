@@ -20,6 +20,7 @@ export interface CreateOrderResponse {
   order_id: string
   status: OrderStatus
   guest_id: string
+  user_context?: string | null
 }
 
 export interface Order {
@@ -33,9 +34,27 @@ export interface Order {
   payment_id: string | null
 }
 
+export interface User {
+  id: string
+  email: string | null
+  name: string | null
+  avatar_url: string | null
+  auth_provider: string | null
+}
+
+export interface AiAttempt {
+  provider: string
+  status: 'success' | 'failed' | 'skipped' | string
+  seconds: number
+  error?: string | null
+}
+
 export interface TeaserResponse {
   teaser: string
   experience?: ExperienceSummary
+  user_context?: string | null
+  ai_provider?: string | null
+  ai_attempts?: AiAttempt[]
 }
 
 export interface PaymentPreferenceResponse {
@@ -58,4 +77,7 @@ export interface ProcessOrderResponse {
   ai_cost: number | null
   result?: ReadingResult
   experience?: ExperienceSummary
+  user_context?: string | null
+  ai_provider?: string | null
+  ai_attempts?: AiAttempt[]
 }

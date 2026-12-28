@@ -1,5 +1,6 @@
 from .ai_engine import build_ai_service
 from .numerology_service import build_numerology_prompt
+from .user_context_service import append_user_context
 
 DEFAULT_TEASER = "Tu lectura está lista para ser revelada..."
 
@@ -17,7 +18,8 @@ async def generate_teaser(
     *,
     input_data: dict | None = None,
     experience_name: str | None = None,
-) -> str:
+    user_context: str | None = None,
+) -> dict:
     """Genera un teaser breve y gratuito usando IA (imagen o datos de texto)."""
     ai_service = build_ai_service()
 
@@ -28,14 +30,22 @@ async def generate_teaser(
             experience_name=experience_name or "Numerología",
             teaser=True,
         )
+        prompt = append_user_context(prompt, user_context)
         result = await ai_service.interpret_text(prompt, experience_slug)
     else:
-        result = await ai_service.interpret_image(image_path, TEASER_PROMPT, experience_slug)
+        prompt = append_user_context(TEASER_PROMPT, user_context)
+        result = await ai_service.interpret_image(image_path, prompt, experience_slug)
 
+    teaser = DEFAULT_TEASER
     content = result.get("content")
     if isinstance(content, dict):
         phrase = str(content.get("frase_impacto", "")).strip()
         if phrase:
-            return phrase
+            teaser = phrase
 
-    return DEFAULT_TEASER
+    return {
+        "teaser": teaser,
+        "ai_provider": result.get("provider"),
+        "ai_attempts": result.get("ai_attempts", []),
+        "ai_cost": result.get("ai_cost"),
+    }

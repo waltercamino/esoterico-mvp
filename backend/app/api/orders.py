@@ -9,12 +9,19 @@ from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..models.order import Order, OrderStatus
 from ..models.experience import Experience
+from ..models.user import User
 from ..schemas.order import NumerologyInput, OrderCreate, OrderRead
 from ..services import storage_service
 from ..services.ai_engine import AIService, AIServiceError
 from ..services.numerology_service import build_numerology_prompt
 from ..services.teaser_service import generate_teaser
-from .deps import get_ai_service, get_guest_id
+from ..services.user_context_service import append_user_context, build_user_context
+from .deps import (
+    find_accessible_order,
+    get_ai_service,
+    get_current_user_optional,
+    get_guest_id,
+)
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
@@ -24,9 +31,14 @@ INVALID_NUMEROLOGY_DETAIL = (
 )
 
 
-def _get_order_for_guest(db: Session, order_id: uuid.UUID, guest_id: str) -> Order:
-    order = db.get(Order, order_id)
-    if not order or order.guest_id != guest_id:
+def _get_accessible_order(
+    db: Session,
+    order_id: uuid.UUID,
+    guest_id: str,
+    user: User | None,
+) -> Order:
+    order = find_accessible_order(db, order_id, guest_id, user)
+    if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
     return order
 
@@ -49,7 +61,14 @@ def _parse_result_text(result_text: str | None) -> dict:
     return parsed if isinstance(parsed, dict) else {}
 
 
-def _build_process_response(order: Order, experience: Experience, content: dict) -> dict:
+def _build_process_response(
+    order: Order,
+    experience: Experience,
+    content: dict,
+    *,
+    ai_provider: str | None = None,
+    ai_attempts: list[dict] | None = None,
+) -> dict:
     return {
         "order_id": str(order.id),
         "status": order.status.value,
@@ -57,6 +76,9 @@ def _build_process_response(order: Order, experience: Experience, content: dict)
         "ai_cost": float(order.ai_cost) if order.ai_cost is not None else None,
         "result": content,
         "experience": _experience_payload(experience),
+        "user_context": order.user_context,
+        "ai_provider": ai_provider,
+        "ai_attempts": ai_attempts or [],
     }
 
 
@@ -74,9 +96,10 @@ def _validate_numerology_input(order: Order) -> NumerologyInput:
 def create_order(
     order_in: OrderCreate,
     db: Session = Depends(get_db),
-    guest_id: str = Depends(get_guest_id)
+    guest_id: str = Depends(get_guest_id),
+    user: User | None = Depends(get_current_user_optional),
 ):
-    """Crea un nuevo pedido en estado 'draft' vinculado al guest_id."""
+    """Crea un nuevo pedido en estado 'draft' vinculado al usuario o guest_id."""
     # Verificar que la experiencia existe
     experience = db.scalars(
         select(Experience).where(
@@ -96,18 +119,26 @@ def create_order(
                 detail=INVALID_NUMEROLOGY_DETAIL,
             ) from exc
 
+    user_context = build_user_context(db, user) if user else None
     new_order = Order(
-        guest_id=guest_id,
+        user_id=user.id if user else None,
+        guest_id=None if user else guest_id,
         experience_id=order_in.experience_id,
         input_data=order_in.input_data,
-        status=OrderStatus.DRAFT
+        user_context=user_context,
+        status=OrderStatus.DRAFT,
     )
 
     db.add(new_order)
     db.commit()
     db.refresh(new_order)
 
-    return {"order_id": str(new_order.id), "status": new_order.status.value, "guest_id": guest_id}
+    return {
+        "order_id": str(new_order.id),
+        "status": new_order.status.value,
+        "guest_id": guest_id,
+        "user_context": new_order.user_context,
+    }
 
 
 @router.post("/{order_id}/upload", response_model=OrderRead)
@@ -116,9 +147,10 @@ async def upload_order_image(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     guest_id: str = Depends(get_guest_id),
+    user: User | None = Depends(get_current_user_optional),
 ):
     """Sube una imagen para un pedido y guarda su ruta en input_data."""
-    order = _get_order_for_guest(db, order_id, guest_id)
+    order = _get_accessible_order(db, order_id, guest_id, user)
     if order.status not in PROCESSABLE_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -141,11 +173,17 @@ async def generate_order_teaser(
     order_id: uuid.UUID,
     db: Session = Depends(get_db),
     guest_id: str = Depends(get_guest_id),
+    user: User | None = Depends(get_current_user_optional),
 ):
     """Genera un teaser gratuito para el order."""
-    order = _get_order_for_guest(db, order_id, guest_id)
+    order = _get_accessible_order(db, order_id, guest_id, user)
     experience = order.experience
     input_data = order.input_data or {}
+
+    if order.user_context is None and user is not None:
+        order.user_context = build_user_context(db, user, exclude_order_id=order.id)
+        db.commit()
+    user_context = order.user_context
 
     teaser_input: dict | None = None
     if experience.input_type == "text":
@@ -158,20 +196,34 @@ async def generate_order_teaser(
         )
 
     if order.teaser_text:
-        return {"teaser": order.teaser_text, "experience": _experience_payload(experience)}
+        return {
+            "teaser": order.teaser_text,
+            "experience": _experience_payload(experience),
+            "user_context": user_context,
+            "ai_provider": None,
+            "ai_attempts": [],
+        }
 
     try:
-        teaser = await generate_teaser(
+        teaser_result = await generate_teaser(
             input_data.get("image_path"),
             experience.slug,
             input_data=teaser_input,
             experience_name=experience.name,
+            user_context=user_context,
         )
+        teaser = teaser_result["teaser"]
 
         order.teaser_text = teaser
         db.commit()
 
-        return {"teaser": teaser, "experience": _experience_payload(experience)}
+        return {
+            "teaser": teaser,
+            "experience": _experience_payload(experience),
+            "user_context": user_context,
+            "ai_provider": teaser_result.get("ai_provider"),
+            "ai_attempts": teaser_result.get("ai_attempts", []),
+        }
 
     except Exception as exc:
         db.rollback()
@@ -186,11 +238,16 @@ async def process_order(
     order_id: uuid.UUID,
     db: Session = Depends(get_db),
     guest_id: str = Depends(get_guest_id),
+    user: User | None = Depends(get_current_user_optional),
     ai_service: AIService = Depends(get_ai_service),
 ):
     """Procesa el pedido con IA y guarda el resultado (imagen o texto)."""
-    order = _get_order_for_guest(db, order_id, guest_id)
+    order = _get_accessible_order(db, order_id, guest_id, user)
     experience = order.experience
+
+    if order.user_context is None and user is not None:
+        order.user_context = build_user_context(db, user, exclude_order_id=order.id)
+    user_context = order.user_context
 
     if order.status == OrderStatus.COMPLETED and order.result_text:
         return _build_process_response(order, experience, _parse_result_text(order.result_text))
@@ -210,6 +267,7 @@ async def process_order(
             birth_date=numerology_input.birth_date,
             experience_name=experience.name,
         )
+        prompt = append_user_context(prompt, user_context)
         try:
             ai_result = await ai_service.interpret_text(
                 prompt=prompt,
@@ -245,6 +303,7 @@ async def process_order(
             f"Realiza la interpretación simbólica para la experiencia "
             f"'{experience.name}' a partir de la fotografía adjunta."
         )
+        prompt = append_user_context(prompt, user_context)
 
         try:
             ai_result = await ai_service.interpret_image(
@@ -266,4 +325,10 @@ async def process_order(
     db.commit()
     db.refresh(order)
 
-    return _build_process_response(order, experience, content)
+    return _build_process_response(
+        order,
+        experience,
+        content,
+        ai_provider=ai_result.get("provider"),
+        ai_attempts=ai_result.get("ai_attempts", []),
+    )

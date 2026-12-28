@@ -1,9 +1,12 @@
 import base64
 import json
+import os
 import re
+import time
 from abc import ABC, abstractmethod
 
 import google.generativeai as genai
+import httpx
 from anthropic import AnthropicError, AsyncAnthropic
 from google.api_core.exceptions import GoogleAPIError
 
@@ -33,6 +36,10 @@ OUTPUT_COST_PER_MILLION = 4.00
 # Tarifas de referencia (USD por millón de tokens); ajustar al modelo vigente
 GEMINI_INPUT_COST_PER_MILLION = 0.075
 GEMINI_OUTPUT_COST_PER_MILLION = 0.30
+OPENROUTER_INPUT_COST_PER_MILLION = 0.10
+OPENROUTER_OUTPUT_COST_PER_MILLION = 0.40
+
+KNOWN_PROVIDERS = ("gemini", "anthropic", "openrouter")
 
 MEDIA_TYPES = {
     ".jpg": "image/jpeg",
@@ -128,12 +135,20 @@ class AnthropicService(AIService):
         api_key: str | None = None,
         model: str | None = None,
         max_tokens: int = 1024,
+        base_url: str | None = None,
     ):
         self.api_key = api_key if api_key is not None else settings.ANTHROPIC_API_KEY
         if not self.api_key:
             raise AIConfigurationError("ANTHROPIC_API_KEY is not configured")
         self.model = model or settings.ANTHROPIC_MODEL
         self.max_tokens = max_tokens
+        self.base_url = base_url or settings.ANTHROPIC_BASE_URL or None
+
+    def _client_kwargs(self) -> dict:
+        kwargs = {"api_key": self.api_key}
+        if self.base_url:
+            kwargs["base_url"] = self.base_url
+        return kwargs
 
     async def interpret_image(self, image_path: str, prompt: str, experience_slug: str) -> dict:
         path, media_type = _resolve_image(image_path)
@@ -141,7 +156,7 @@ class AnthropicService(AIService):
         user_text = f"Experiencia: {experience_slug}. {prompt or 'Interpreta simbólicamente la imagen.'}"
 
         try:
-            async with AsyncAnthropic(api_key=self.api_key) as client:
+            async with AsyncAnthropic(**self._client_kwargs()) as client:
                 message = await client.messages.create(
                     model=self.model,
                     max_tokens=self.max_tokens,
@@ -197,7 +212,7 @@ class AnthropicService(AIService):
     ) -> dict:
         user_text = f"Experiencia: {experience_slug}. {prompt}"
         try:
-            async with AsyncAnthropic(api_key=self.api_key) as client:
+            async with AsyncAnthropic(**self._client_kwargs()) as client:
                 message = await client.messages.create(
                     model=self.model,
                     max_tokens=self.max_tokens,
@@ -347,10 +362,261 @@ class GeminiService(AIService):
         }
 
 
-def build_ai_service() -> AIService:
-    provider = (settings.AI_PROVIDER or "anthropic").lower()
-    if provider == "anthropic":
-        return AnthropicService()
-    if provider == "gemini":
+class OpenRouterService(AIService):
+    """Adaptador compatible con la API OpenAI de OpenRouter (texto e imagen)."""
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        base_url: str | None = None,
+        max_tokens: int = 1024,
+    ):
+        self.api_key = api_key if api_key is not None else settings.OPENROUTER_API_KEY
+        if not self.api_key:
+            raise AIConfigurationError("OPENROUTER_API_KEY is not configured")
+        self.model = model or settings.OPENROUTER_MODEL
+        self.base_url = (base_url or settings.OPENROUTER_BASE_URL).rstrip("/")
+        self.max_tokens = max_tokens
+
+    def _headers(self) -> dict:
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": settings.OPENROUTER_SITE_URL,
+            "X-Title": settings.OPENROUTER_APP_NAME,
+        }
+
+    async def _chat(self, messages: list[dict]) -> dict:
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "max_tokens": self.max_tokens,
+            "temperature": 0.7,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=settings.AI_PROVIDER_TIMEOUT_SECONDS) as client:
+                response = await client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=self._headers(),
+                    json=payload,
+                )
+        except httpx.HTTPError as exc:
+            raise AIServiceError(f"OpenRouter request failed: {exc}") from exc
+
+        if response.status_code >= 400:
+            raise AIServiceError(
+                f"OpenRouter request failed ({response.status_code}): {response.text[:300]}"
+            )
+
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise AIServiceError("OpenRouter returned invalid JSON") from exc
+
+        choices = data.get("choices") if isinstance(data, dict) else None
+        if not choices:
+            raise AIServiceError("OpenRouter returned no choices")
+
+        message = choices[0].get("message") or {}
+        raw_text = message.get("content")
+        if isinstance(raw_text, list):
+            raw_text = "".join(
+                str(part.get("text", "")) for part in raw_text if isinstance(part, dict)
+            )
+        if not isinstance(raw_text, str) or not raw_text.strip():
+            raise AIServiceError("OpenRouter returned an empty response")
+
+        content = parse_ai_json(raw_text)
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        input_tokens = int(usage.get("prompt_tokens", 0) or 0)
+        output_tokens = int(usage.get("completion_tokens", 0) or 0)
+        reported_cost = usage.get("cost")
+        if isinstance(reported_cost, (int, float)):
+            ai_cost = round(float(reported_cost), 6)
+        else:
+            ai_cost = estimate_cost(
+                input_tokens,
+                output_tokens,
+                OPENROUTER_INPUT_COST_PER_MILLION,
+                OPENROUTER_OUTPUT_COST_PER_MILLION,
+            )
+
+        return {
+            "content": content,
+            "ai_cost": ai_cost,
+            "usage": {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+            },
+            "provider": "openrouter",
+            "model": self.model,
+        }
+
+    async def interpret_image(self, image_path: str, prompt: str, experience_slug: str) -> dict:
+        path, media_type = _resolve_image(image_path)
+        encoded_image = base64.standard_b64encode(path.read_bytes()).decode("ascii")
+        user_text = f"Experiencia: {experience_slug}. {prompt or 'Interpreta simbólicamente la imagen.'}"
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": user_text},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:{media_type};base64,{encoded_image}"},
+                    },
+                ],
+            },
+        ]
+        return await self._chat(messages)
+
+    async def interpret_text(
+        self,
+        prompt: str,
+        experience_slug: str,
+        system_prompt: str = TEXT_SYSTEM_PROMPT,
+    ) -> dict:
+        user_text = f"Experiencia: {experience_slug}. {prompt}"
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_text},
+        ]
+        return await self._chat(messages)
+
+
+def provider_is_configured(provider_name: str) -> bool:
+    name = (provider_name or "").strip().lower()
+    if name == "gemini":
+        return bool(settings.GEMINI_API_KEY)
+    if name == "anthropic":
+        return bool(settings.ANTHROPIC_API_KEY)
+    if name == "openrouter":
+        return bool(settings.OPENROUTER_API_KEY)
+    return False
+
+
+def configured_ai_priority() -> list[str]:
+    raw = os.environ.get("AI_PROVIDER_PRIORITY") or settings.AI_PROVIDER_PRIORITY or ""
+    ordered: list[str] = []
+    for item in raw.split(","):
+        name = item.strip().lower()
+        if name and name not in ordered:
+            ordered.append(name)
+    if not ordered:
+        fallback = (settings.AI_PROVIDER or "gemini").strip().lower()
+        if fallback:
+            ordered.append(fallback)
+    return ordered
+
+
+def build_provider(provider_name: str) -> AIService:
+    name = (provider_name or "").strip().lower()
+    if name == "gemini":
         return GeminiService()
-    raise AIConfigurationError(f"Unsupported AI_PROVIDER: {provider}")
+    if name == "anthropic":
+        return AnthropicService()
+    if name == "openrouter":
+        return OpenRouterService()
+    raise AIConfigurationError(f"Unsupported AI provider: {provider_name}")
+
+
+class AIOrchestrator(AIService):
+    """Ejecuta la IA en orden de prioridad y hace failover ante errores."""
+
+    def __init__(self, priority: list[str] | None = None):
+        self._explicit_priority = priority
+
+    def priority(self) -> list[str]:
+        if self._explicit_priority is not None:
+            return list(self._explicit_priority)
+        return configured_ai_priority()
+
+    async def _execute(self, method_name: str, **kwargs) -> dict:
+        attempts: list[dict] = []
+        errors: list[str] = []
+
+        for provider_name in self.priority():
+            started = time.perf_counter()
+            try:
+                provider = build_provider(provider_name)
+            except AIConfigurationError as exc:
+                attempts.append(
+                    {
+                        "provider": provider_name,
+                        "status": "skipped",
+                        "seconds": round(time.perf_counter() - started, 4),
+                        "error": str(exc),
+                    }
+                )
+                errors.append(f"{provider_name}: {exc}")
+                continue
+
+            try:
+                result = await getattr(provider, method_name)(**kwargs)
+            except AIServiceError as exc:
+                attempts.append(
+                    {
+                        "provider": provider_name,
+                        "status": "failed",
+                        "seconds": round(time.perf_counter() - started, 4),
+                        "error": str(exc),
+                    }
+                )
+                errors.append(f"{provider_name}: {exc}")
+                continue
+            except Exception as exc:
+                attempts.append(
+                    {
+                        "provider": provider_name,
+                        "status": "failed",
+                        "seconds": round(time.perf_counter() - started, 4),
+                        "error": str(exc),
+                    }
+                )
+                errors.append(f"{provider_name}: {exc}")
+                continue
+
+            attempts.append(
+                {
+                    "provider": provider_name,
+                    "status": "success",
+                    "seconds": round(time.perf_counter() - started, 4),
+                    "error": None,
+                }
+            )
+            successful_result = dict(result)
+            successful_result["provider"] = provider_name
+            successful_result["ai_attempts"] = attempts
+            return successful_result
+
+        detail = "; ".join(errors) if errors else "No AI provider is configured"
+        error = AIServiceError(f"All AI providers failed: {detail}")
+        error.attempts = attempts
+        raise error
+
+    async def interpret_image(self, image_path: str, prompt: str, experience_slug: str) -> dict:
+        return await self._execute(
+            "interpret_image",
+            image_path=image_path,
+            prompt=prompt,
+            experience_slug=experience_slug,
+        )
+
+    async def interpret_text(
+        self,
+        prompt: str,
+        experience_slug: str,
+        system_prompt: str = TEXT_SYSTEM_PROMPT,
+    ) -> dict:
+        return await self._execute(
+            "interpret_text",
+            prompt=prompt,
+            experience_slug=experience_slug,
+            system_prompt=system_prompt,
+        )
+
+
+def build_ai_service() -> AIService:
+    return AIOrchestrator()

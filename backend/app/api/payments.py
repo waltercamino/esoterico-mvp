@@ -8,9 +8,10 @@ from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..models.order import Order, OrderStatus
 from ..models.payment import Payment, PaymentStatus
+from ..models.user import User
 from ..schemas.order import NumerologyInput
 from ..services.payment_service import PaymentServiceError, build_payment_service
-from .deps import get_guest_id
+from .deps import find_accessible_order, get_current_user_optional, get_guest_id
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
@@ -20,9 +21,10 @@ async def create_payment_preference(
     order_id: uuid.UUID,
     db: Session = Depends(get_db),
     guest_id: str = Depends(get_guest_id),
+    user: User | None = Depends(get_current_user_optional),
 ):
     """Crea una preferencia de pago en Mercado Pago."""
-    order = db.query(Order).filter(Order.id == order_id, Order.guest_id == guest_id).first()
+    order = find_accessible_order(db, order_id, guest_id, user)
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 

@@ -36,6 +36,7 @@ class Order(Base):
     input_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True) # URL de imagen, datos de nacimiento, etc.
     result_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     teaser_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_context: Mapped[str | None] = mapped_column(Text, nullable=True)
     ai_cost: Mapped[float | None] = mapped_column(Numeric(10, 4), nullable=True)
     payment_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("payments.id", ondelete="SET NULL", name="fk_orders_payment_id_payments"),
