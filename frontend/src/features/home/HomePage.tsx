@@ -99,7 +99,7 @@ export function HomePage() {
           <motion.div variants={staggerContainer} initial="hidden" animate="visible">
             <motion.p
               variants={fadeUp}
-              className="inline-flex items-center gap-2 rounded-full border border-amber-100/10 bg-amber-100/[0.04] px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.26em] text-amber-100/80"
+              className="inline-flex items-center gap-2 rounded-full border border-mystic-gold/20 bg-mystic-gold/[0.06] px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.26em] text-mystic-light/85"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               Catálogo de experiencias
@@ -126,17 +126,22 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={handleStart}
-                className="group inline-flex items-center justify-center gap-3 rounded-full bg-amber-100 px-7 py-4 text-sm font-semibold tracking-wide text-gray-950 shadow-[0_0_45px_-12px_rgba(253,230,138,0.65)] transition duration-300 hover:bg-amber-50 hover:shadow-[0_0_55px_-10px_rgba(253,230,138,0.8)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+                aria-label={
+                  soundOn
+                    ? 'Comenzar mi lectura, sonido ambiental activado'
+                    : 'Comenzar mi lectura y activar el sonido ambiental'
+                }
+                className="group inline-flex items-center justify-center gap-3 rounded-full bg-mystic-light px-7 py-4 text-sm font-semibold tracking-wide text-mystic-950 shadow-glow-gold transition duration-300 hover:bg-white hover:shadow-glow-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mystic-light focus-visible:ring-offset-4 focus-visible:ring-offset-mystic-950"
               >
                 {soundOn ? (
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  <Volume2 className="h-4 w-4 text-mystic-950" aria-hidden="true" />
                 ) : (
-                  <VolumeX className="h-4 w-4 opacity-70" aria-hidden="true" />
+                  <VolumeX className="h-4 w-4 text-mystic-950/70" aria-hidden="true" />
                 )}
-                Explorar experiencias
+                Comenzar mi lectura
               </button>
               <p className="flex items-center gap-2.5 text-sm text-stone-400">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-amber-100/70" aria-hidden="true" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-mystic-light/70" aria-hidden="true" />
                 Tu primera revelación es gratuita
               </p>
             </motion.div>
@@ -147,15 +152,15 @@ export function HomePage() {
               aria-label="Detalles de las experiencias"
             >
               <li className="flex items-center gap-2">
-                <span className="h-1 w-1 rounded-full bg-amber-200/70" aria-hidden="true" />
+                <span className="h-1 w-1 rounded-full bg-mystic-gold/80" aria-hidden="true" />
                 Distintos lenguajes simbólicos
               </li>
               <li className="flex items-center gap-2">
-                <span className="h-1 w-1 rounded-full bg-amber-200/70" aria-hidden="true" />
+                <span className="h-1 w-1 rounded-full bg-mystic-gold/80" aria-hidden="true" />
                 Primera señal sin costo ni registro
               </li>
               <li className="flex items-center gap-2">
-                <span className="h-1 w-1 rounded-full bg-amber-200/70" aria-hidden="true" />
+                <span className="h-1 w-1 rounded-full bg-mystic-gold/80" aria-hidden="true" />
                 Pago único para la lectura completa
               </li>
             </motion.ul>
@@ -170,7 +175,7 @@ export function HomePage() {
             className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
           >
             <motion.div variants={fadeUp}>
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-amber-100/65">
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-mystic-light/65">
                 Experiencias disponibles
               </p>
               <h2 id="catalog-title" className="mt-2 font-display text-3xl font-medium text-stone-50 sm:text-4xl">
@@ -191,7 +196,7 @@ export function HomePage() {
                 {[0, 1].map((item) => (
                   <div
                     key={item}
-                    className="animate-pulse rounded-[2rem] border border-white/10 bg-white/[0.03] p-7 sm:p-8"
+                    className="animate-pulse rounded-[2rem] border border-white/5 bg-white/[0.03] p-7 sm:p-8"
                   >
                     <div className="h-14 w-14 rounded-2xl bg-white/10" />
                     <div className="mt-8 h-3 w-24 rounded-full bg-white/10" />
@@ -211,9 +216,9 @@ export function HomePage() {
           {catalogState === 'error' && (
             <div
               role="alert"
-              className="flex flex-col items-center justify-center rounded-[2rem] border border-white/10 bg-gray-950/60 px-6 py-14 text-center backdrop-blur-xl"
+              className="flex flex-col items-center justify-center rounded-[2rem] border border-white/5 bg-mystic-950/60 px-6 py-14 text-center backdrop-blur-xl"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-amber-100/15 bg-amber-100/[0.05] text-amber-100/80">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-mystic-gold/20 bg-mystic-gold/[0.06] text-mystic-light/80">
                 <AlertCircle className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
               </span>
               <p className="mt-5 font-display text-2xl font-medium text-stone-50">
@@ -223,7 +228,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setReloadKey((value) => value + 1)}
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-amber-100 px-5 py-3 text-sm font-semibold text-gray-950 transition-colors hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+                className="mt-6 inline-flex items-center gap-2 rounded-full bg-mystic-light px-5 py-3 text-sm font-semibold text-mystic-950 transition duration-300 hover:bg-white hover:shadow-glow-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mystic-light focus-visible:ring-offset-4 focus-visible:ring-offset-mystic-950"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Intentar nuevamente
@@ -232,7 +237,7 @@ export function HomePage() {
           )}
 
           {catalogState === 'ready' && experiences.length === 0 && (
-            <div className="rounded-[2rem] border border-white/10 bg-gray-950/60 px-6 py-14 text-center backdrop-blur-xl">
+            <div className="rounded-[2rem] border border-white/5 bg-mystic-950/60 px-6 py-14 text-center backdrop-blur-xl">
               <p className="font-display text-2xl font-medium text-stone-50">
                 Las experiencias están tomando un respiro.
               </p>
@@ -250,12 +255,7 @@ export function HomePage() {
               className="grid gap-6 md:grid-cols-2"
             >
               {experiences.map((experience, index) => (
-                <ExperienceCard
-                  key={experience.id}
-                  experience={experience}
-                  index={index}
-                  onSelect={enableSound}
-                />
+                <ExperienceCard key={experience.id} experience={experience} index={index} />
               ))}
             </motion.div>
           )}
@@ -269,7 +269,7 @@ export function HomePage() {
             className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
           >
             <motion.div variants={fadeUp}>
-              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-amber-100/65">
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-mystic-light/65">
                 Cómo funciona
               </p>
               <h2 id="steps-title" className="mt-2 font-display text-3xl font-medium text-stone-50 sm:text-4xl">
@@ -293,13 +293,13 @@ export function HomePage() {
                 <motion.article
                   key={step.title}
                   variants={fadeUp}
-                  className="relative bg-mystic-800/80 p-7 backdrop-blur-xl sm:p-8"
+                  className="relative bg-mystic-900/80 p-7 backdrop-blur-xl sm:p-8"
                 >
                   <div className="flex items-center justify-between gap-4">
-                    <span className="font-display text-4xl italic text-amber-100/40" aria-hidden="true">
+                    <span className="font-display text-4xl italic text-mystic-light/40" aria-hidden="true">
                       0{index + 1}
                     </span>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-100/10 bg-amber-100/[0.05] text-amber-100/85">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full border border-mystic-gold/20 bg-mystic-gold/[0.06] text-mystic-light/85">
                       <Icon className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     </span>
                   </div>

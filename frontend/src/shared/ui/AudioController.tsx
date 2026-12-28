@@ -11,7 +11,7 @@ import {
 import { Volume2, VolumeX } from 'lucide-react'
 
 const AMBIENT_AUDIO_SRC = '/ambient-music.mp3'
-const AMBIENT_VOLUME = 0.35
+const AMBIENT_VOLUME = 0.4
 
 interface AudioContextValue {
   soundOn: boolean
@@ -35,6 +35,9 @@ export function AudioProvider({ children }: AudioProviderProps) {
 
     audio.muted = false
     audio.volume = AMBIENT_VOLUME
+    if (audio.readyState === 0) {
+      audio.load()
+    }
 
     const playPromise = audio.play()
     if (playPromise && typeof playPromise.then === 'function') {
@@ -71,7 +74,7 @@ export function AudioProvider({ children }: AudioProviderProps) {
   return (
     <AudioContext.Provider value={value}>
       {children}
-      <audio ref={audioRef} src={AMBIENT_AUDIO_SRC} loop preload="none" aria-hidden="true" />
+      <audio ref={audioRef} src={AMBIENT_AUDIO_SRC} loop preload="auto" aria-hidden="true" />
     </AudioContext.Provider>
   )
 }
@@ -98,7 +101,7 @@ export function AudioToggleButton({ className = '' }: AudioToggleButtonProps) {
       aria-pressed={soundOn}
       aria-label={soundOn ? 'Silenciar el sonido ambiental' : 'Activar el sonido ambiental'}
       title={soundOn ? 'Silenciar sonido' : 'Activar sonido'}
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-stone-400 transition-colors duration-300 hover:border-amber-100/35 hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950 ${className}`}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-stone-400 transition-colors duration-300 hover:border-mystic-gold/40 hover:text-mystic-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mystic-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-mystic-950 ${className}`}
     >
       {soundOn ? (
         <Volume2 className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />

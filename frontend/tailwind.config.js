@@ -8,8 +8,8 @@ export default {
     extend: {
       colors: {
         mystic: {
-          900: '#050507',
-          800: '#0b0a10',
+          950: '#020203',
+          900: '#0a0806',
           gold: '#d4af37',
           light: '#f3e5ab',
           glow: 'rgba(212, 175, 55, 0.15)',
