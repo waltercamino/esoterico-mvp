@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, DragEvent, FormEvent } from 'react'
+import type { ChangeEvent, DragEvent, FormEvent, ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
@@ -18,6 +18,7 @@ import { getErrorMessage } from '../../shared/lib/errors'
 import { formatFileSize, formatPrice } from '../../shared/lib/format'
 import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
+import { IntroBubble } from '../../shared/ui/IntroBubble'
 import { LoadingRitual } from '../../shared/ui/LoadingRitual'
 import type { CreateOrderResponse, Experience, Order } from '../../shared/types/api'
 
@@ -43,12 +44,17 @@ export function ExperiencePage() {
 
   const [fullName, setFullName] = useState('')
   const [birthDate, setBirthDate] = useState('')
+  const [showIntro, setShowIntro] = useState(slug === 'lectura-de-manos')
 
   const dragDepth = useRef(0)
 
   const isTextExperience = experience?.input_type === 'text'
 
   usePageTitle(experience?.name ?? 'Tu lectura')
+
+  useEffect(() => {
+    setShowIntro(slug === 'lectura-de-manos')
+  }, [slug])
 
   useEffect(() => {
     if (!slug) {
@@ -93,6 +99,26 @@ export function ExperiencePage() {
       URL.revokeObjectURL(previewUrl)
     }
   }, [previewUrl])
+
+  const introVisible = showIntro && slug === 'lectura-de-manos'
+
+  const renderWithIntro = (content: ReactNode) => (
+    <>
+      {introVisible && (
+        <IntroBubble src="/welcome-ritual.mp4" onClose={() => setShowIntro(false)} />
+      )}
+      <div
+        aria-hidden={introVisible || undefined}
+        className={
+          introVisible
+            ? 'pointer-events-none select-none opacity-60 blur-sm transition-all duration-500'
+            : 'transition-all duration-500'
+        }
+      >
+        {content}
+      </div>
+    </>
+  )
 
   function rejectSelection(message: string) {
     setFile(null)
@@ -236,7 +262,7 @@ export function ExperiencePage() {
   }
 
   if (loadState === 'loading') {
-    return (
+    return renderWithIntro(
       <motion.main
         variants={pageVariants}
         initial="initial"
@@ -266,7 +292,7 @@ export function ExperiencePage() {
   }
 
   if (loadState === 'notFound') {
-    return (
+    return renderWithIntro(
       <motion.main
         variants={pageVariants}
         initial="initial"
@@ -299,7 +325,7 @@ export function ExperiencePage() {
   }
 
   if (loadState === 'error' || !experience) {
-    return (
+    return renderWithIntro(
       <motion.main
         variants={pageVariants}
         initial="initial"
@@ -332,7 +358,7 @@ export function ExperiencePage() {
 
   const fullPrice = formatPrice(experience.price, experience.currency)
 
-  return (
+  return renderWithIntro(
     <motion.main
       variants={pageVariants}
       initial="initial"

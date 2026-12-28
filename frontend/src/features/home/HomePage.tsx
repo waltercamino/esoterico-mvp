@@ -16,7 +16,6 @@ import { getErrorMessage } from '../../shared/lib/errors'
 import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
 import { useAudio } from '../../shared/ui/AudioController'
-import { BackgroundVideo } from '../../shared/ui/BackgroundVideo'
 import type { Experience } from '../../shared/types/api'
 import { ExperienceCard } from './ExperienceCard'
 
@@ -86,9 +85,7 @@ export function HomePage() {
   }, [enableSound])
 
   return (
-    <>
-      <BackgroundVideo src="/welcome-ritual.mp4" />
-      <motion.main
+    <motion.main
         variants={pageVariants}
         initial="initial"
         animate="animate"
@@ -311,6 +308,5 @@ export function HomePage() {
           </motion.div>
         </section>
       </motion.main>
-    </>
   )
 }
