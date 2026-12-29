@@ -132,14 +132,64 @@ export function ResultPage() {
     setIsSaving(true)
     setSaveError(null)
 
+    let clone: HTMLElement | null = null
     try {
+      const width = node.offsetWidth
+      const height = node.offsetHeight
+      if (!width || !height) {
+        throw new Error('No se pudo medir la tarjeta de lectura')
+      }
+
+      clone = node.cloneNode(true) as HTMLElement
+      clone.setAttribute('aria-hidden', 'true')
+      clone.style.position = 'fixed'
+      clone.style.top = '0'
+      clone.style.left = '-99999px'
+      clone.style.width = `${width}px`
+      clone.style.margin = '0'
+      clone.style.overflow = 'visible'
+      clone.style.background = '#030712'
+      clone.style.backdropFilter = 'none'
+      clone.style.setProperty('-webkit-backdrop-filter', 'none')
+      clone.style.transform = 'none'
+      clone.style.pointerEvents = 'none'
+      document.body.appendChild(clone)
+
+      const sanitizeBackground = (element: HTMLElement) => {
+        element.style.backdropFilter = 'none'
+        element.style.setProperty('-webkit-backdrop-filter', 'none')
+        element.style.backgroundImage = 'none'
+      }
+      const problematicSelectors = [
+        '[class*="backdrop-blur"]',
+        '[class*="radial-gradient"]',
+        '[class*="bg-gradient"]',
+      ]
+      problematicSelectors.forEach((selector) => {
+        clone?.querySelectorAll<HTMLElement>(selector).forEach(sanitizeBackground)
+      })
+      if (clone.className && /radial-gradient|bg-gradient/.test(clone.className)) {
+        sanitizeBackground(clone)
+      }
+
+      if (document.fonts?.ready) {
+        await document.fonts.ready
+      }
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+
       const { default: html2canvas } = await import('html2canvas')
-      const canvas = await html2canvas(node, {
+      const canvas = await html2canvas(clone, {
         backgroundColor: '#030712',
-        scale: Math.min(window.devicePixelRatio || 1, 2),
+        scale: 2,
         useCORS: true,
         logging: false,
+        allowTaint: true,
+        width,
+        height,
       })
+
       const dataUrl = canvas.toDataURL('image/png')
       const link = document.createElement('a')
       link.href = dataUrl
@@ -147,9 +197,11 @@ export function ResultPage() {
       document.body.appendChild(link)
       link.click()
       link.remove()
-    } catch {
+    } catch (error) {
+      console.error('Error en descarga:', error)
       setSaveError('No pudimos guardar la imagen. Inténtalo nuevamente.')
     } finally {
+      clone?.remove()
       setIsSaving(false)
     }
   }
