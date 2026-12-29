@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
   ArrowLeft,
+  LockKeyhole,
   Quote,
   RotateCcw,
   ShieldCheck,
@@ -11,9 +12,11 @@ import {
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { apiRequest } from '../../shared/lib/api'
 import { getErrorMessage } from '../../shared/lib/errors'
+import { formatPrice } from '../../shared/lib/format'
 import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
 import { isValidUuid } from '../../shared/lib/session'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
+import { useAuth } from '../../shared/ui/AuthController'
 import { LoadingRitual } from '../../shared/ui/LoadingRitual'
 import type { Experience, TeaserResponse } from '../../shared/types/api'
 import { PaymentForm } from '../payment/PaymentForm'
@@ -24,6 +27,7 @@ export function TeaserPage() {
   const { orderId } = useParams<{ orderId: string }>()
   const location = useLocation()
   const navigate = useNavigate()
+  const { user, isLoading: isAuthLoading, openAuthModal } = useAuth()
   const navigationInputType = (location.state as { inputType?: string } | null)?.inputType
   const validOrderId = isValidUuid(orderId)
 
@@ -191,7 +195,32 @@ export function TeaserPage() {
             </div>
 
             <div className="mt-8">
-              {experience && orderId ? (
+              {isAuthLoading ? (
+                <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-6 text-center text-sm text-stone-400">
+                  Verificando tu sesión...
+                </p>
+              ) : !user ? (
+                <div className="rounded-[2rem] border border-white/10 bg-gray-950/60 p-6 text-center backdrop-blur-xl sm:p-8">
+                  <p className="mx-auto max-w-md text-sm leading-7 text-stone-400">
+                    Ingresa con tu cuenta para pagar y revelar tu lectura completa. Así conservas tu historial y
+                    puedes recuperar tus lecturas desde cualquier dispositivo.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openAuthModal}
+                    className="mt-5 inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-amber-100 px-5 py-4 text-sm font-semibold leading-tight tracking-wide text-gray-950 shadow-[0_0_45px_-14px_rgba(253,230,138,0.65)] transition duration-300 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950 sm:w-auto"
+                  >
+                    <LockKeyhole className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Ingresar para revelar lectura completa
+                      {experience ? ` por ${formatPrice(experience.price, experience.currency)}` : ''}
+                    </span>
+                  </button>
+                  <p className="mt-3 text-xs leading-5 text-stone-500">
+                    Tu primera señal seguirá guardada mientras te identificas.
+                  </p>
+                </div>
+              ) : experience && orderId ? (
                 <PaymentForm
                   orderId={orderId}
                   amount={experience.price}

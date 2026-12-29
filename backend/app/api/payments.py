@@ -25,6 +25,12 @@ async def create_payment_preference(
     user: User | None = Depends(get_current_user_optional),
 ):
     """Crea una Order en Mercado Pago con la tarjeta tokenizada."""
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required to process payment",
+        )
+
     card_token = payload.get("card_token")
     payer_email = payload.get("payer_email")
     if not card_token or not payer_email:
@@ -36,6 +42,12 @@ async def create_payment_preference(
     order = find_accessible_order(db, order_id, guest_id, user)
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+
+    if order.user_id is None:
+        order.user_id = user.id
+        order.guest_id = None
+    elif order.user_id != user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Order does not belong to current user")
 
     if order.status not in [OrderStatus.DRAFT, OrderStatus.PENDING_PAYMENT]:
         raise HTTPException(

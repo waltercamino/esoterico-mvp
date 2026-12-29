@@ -31,7 +31,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(
-        dict.fromkeys([settings.FRONTEND_URL.rstrip("/"), "http://localhost:5173"])
+        dict.fromkeys([settings.FRONTEND_URL.rstrip("/"), "http://localhost:5173", "https://localhost:5173"])
     ),  # Vite dev server
     allow_credentials=True,  # IMPORTANTE para que el frontend envíe/reciba cookies
     allow_methods=["*"],

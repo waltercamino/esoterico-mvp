@@ -61,10 +61,6 @@ def find_accessible_order(
     if order.guest_id and order.guest_id == guest_id:
         return order
 
-    # Fallback seguro: order DRAFT sin user_id (aún no tiene info sensible)
-    if order.status.value == "draft" and order.user_id is None:
-        return order
-
     return None
 
 
