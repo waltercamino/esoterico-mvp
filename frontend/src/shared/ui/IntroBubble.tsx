@@ -98,7 +98,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="relative overflow-hidden rounded-full border border-mystic-gold/20 bg-mystic-950 shadow-[0_0_100px_rgba(212,175,55,0.15)]"
+            className="relative overflow-hidden rounded-full border border-orathum-gold/20 bg-orathum-deep shadow-[0_0_100px_rgba(185,154,98,0.18)]"
             style={{
               width: 'min(80vh, 80vw)',
               height: 'min(80vh, 80vw)',
@@ -110,7 +110,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
             <button
               type="button"
               onClick={handleClose}
-              className="absolute right-[16%] top-[16%] z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-stone-300 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mystic-gold focus-visible:ring-offset-2 focus-visible:ring-offset-mystic-950"
+              className="absolute right-[16%] top-[16%] z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-orathum-ivory/75 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-deep"
               aria-label="Cerrar introducción"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -121,13 +121,13 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
                 <button
                   type="button"
                   onClick={handleUnmute}
-                  className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-2 text-xs font-medium text-stone-100 shadow-lg backdrop-blur transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mystic-gold focus-visible:ring-offset-2 focus-visible:ring-offset-mystic-950"
+                  className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-2 text-xs font-medium text-orathum-ivory shadow-lg backdrop-blur transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-deep"
                   aria-label="Activar sonido de la introducción"
                 >
                   <VolumeX className="h-4 w-4" aria-hidden="true" />
                   Activar sonido
                 </button>
-                <span className="text-center text-[0.7rem] font-medium text-stone-200 [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
+                <span className="text-center text-[0.7rem] font-medium text-orathum-ivory/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
                   Este ritual tiene sonido
                 </span>
               </div>
@@ -145,7 +145,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
               className="h-full w-full object-cover"
             />
 
-            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-40 rounded-b-full bg-gradient-to-t from-mystic-950 via-mystic-950/60 to-transparent" />
+            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-40 rounded-b-full bg-gradient-to-t from-orathum-deep via-orathum-deep/60 to-transparent" />
           </motion.div>
         </motion.div>
       )}

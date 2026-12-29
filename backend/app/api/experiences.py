@@ -3,19 +3,21 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from ..core.database import get_db
 from ..models.experience import Experience
-from ..schemas.experience import ExperienceRead
+from ..schemas.experience import ExperienceCatalogRead, ExperienceDetailRead
 
 router = APIRouter(prefix="/experiences", tags=["Experiences"])
 
-@router.get("/", response_model=list[ExperienceRead])
+
+@router.get("/", response_model=list[ExperienceCatalogRead])
 def list_experiences(db: Session = Depends(get_db)):
-    """Lista todas las experiencias activas."""
+    """Lista las experiencias activas del catálogo público, sin precios."""
     experiences = db.scalars(select(Experience).where(Experience.active == True)).all()
     return experiences
 
-@router.get("/{slug}", response_model=ExperienceRead)
+
+@router.get("/{slug}", response_model=ExperienceDetailRead)
 def get_experience_by_slug(slug: str, db: Session = Depends(get_db)):
-    """Obtiene los detalles de una experiencia por su slug."""
+    """Obtiene el detalle de una experiencia activa por su slug, incluido el precio."""
     experience = db.scalars(
         select(Experience).where(Experience.slug == slug, Experience.active == True)
     ).first()

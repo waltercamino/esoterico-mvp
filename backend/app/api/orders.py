@@ -198,6 +198,8 @@ async def generate_order_teaser(
     if order.teaser_text:
         return {
             "teaser": order.teaser_text,
+            "price": experience.price,
+            "currency": experience.currency,
             "experience": _experience_payload(experience),
             "user_context": user_context,
             "ai_provider": None,
@@ -219,6 +221,8 @@ async def generate_order_teaser(
 
         return {
             "teaser": teaser,
+            "price": experience.price,
+            "currency": experience.currency,
             "experience": _experience_payload(experience),
             "user_context": user_context,
             "ai_provider": teaser_result.get("ai_provider"),

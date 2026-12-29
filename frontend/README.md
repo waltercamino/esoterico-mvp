@@ -1,4 +1,4 @@
-# Esotérico MVP - Frontend
+# ORATHUM - Frontend
 
 Frontend construido con React, Vite y TypeScript.
 

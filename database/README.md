@@ -1,4 +1,4 @@
-# Configuración de Base de Datos
+# Configuración de Base de Datos de ORATHUM
 
 ## Requisitos
 

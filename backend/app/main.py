@@ -21,8 +21,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Esotérico MVP API",
-    description="API para plataforma de experiencias esotéricas personalizadas",
+    title="ORATHUM API",
+    description="API de ORATHUM para experiencias simbólicas personalizadas",
     version="0.3.0",
     lifespan=lifespan,
 )
@@ -49,7 +49,7 @@ app.include_router(health.router, prefix="/api/v1")
 @app.get("/")
 async def root():
     return {
-        "message": "Esotérico MVP API",
+        "message": "ORATHUM API",
         "status": "running",
         "version": "0.3.0",
     }

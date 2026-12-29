@@ -8,13 +8,23 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
-      includeAssets: ['favicon.svg', 'robots.txt'],
+      includeAssets: [
+        'favicon.svg',
+        'orathum-mark.svg',
+        'guardian.png',
+        'guardian.webp',
+        'guardian.avif',
+        'guardian-square.png',
+        'guardian-square.webp',
+        'guardian-square.avif',
+        'robots.txt',
+      ],
       manifest: {
-        name: 'Esotérico MVP',
-        short_name: 'Esotérico',
-        description: 'Lecturas simbólicas personalizadas con IA.',
-        theme_color: '#030712',
-        background_color: '#030712',
+        name: 'ORATHUM',
+        short_name: 'ORATHUM',
+        description: 'Cada señal guarda una historia. Lecturas simbólicas personalizadas con IA.',
+        theme_color: '#090F13',
+        background_color: '#090F13',
         display: 'standalone',
         orientation: 'portrait',
         lang: 'es',
@@ -35,7 +45,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json}']
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webp,avif}']
       }
     })
   ],

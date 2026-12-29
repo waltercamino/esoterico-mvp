@@ -5,9 +5,12 @@ export interface Experience {
   slug: string
   name: string
   description: string
+  input_type: string
+}
+
+export interface ExperienceDetail extends Experience {
   price: number
   currency: string
-  input_type: string
 }
 
 export interface ExperienceSummary {
@@ -51,6 +54,8 @@ export interface AiAttempt {
 
 export interface TeaserResponse {
   teaser: string
+  price: number
+  currency: string
   experience?: ExperienceSummary
   user_context?: string | null
   ai_provider?: string | null

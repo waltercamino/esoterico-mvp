@@ -96,26 +96,26 @@ export function AuthModal() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
-            className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-amber-100/15 bg-gray-950/95 p-6 text-left shadow-[0_35px_100px_-30px_rgba(0,0,0,1)] outline-none backdrop-blur-xl sm:p-8"
+            className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-orathum-gold/15 bg-orathum-deep/95 p-6 text-left shadow-[0_35px_100px_-30px_rgba(0,0,0,1)] outline-none backdrop-blur-xl sm:p-8"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-amber-300/10 blur-3xl"
+              className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-orathum-gold/10 blur-3xl"
             />
 
             <div className="relative flex items-start justify-between gap-4">
               <div>
-                <p className="inline-flex items-center gap-2 rounded-full border border-amber-100/15 bg-amber-100/[0.05] px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.24em] text-amber-100/80">
+                <p className="inline-flex items-center gap-2 rounded-full border border-orathum-gold/15 bg-orathum-gold/[0.05] px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.24em] text-orathum-gold/80">
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
                   Tu espacio
                 </p>
                 <h2
                   id="auth-modal-title"
-                  className="mt-4 font-display text-3xl font-medium leading-tight text-stone-50"
+                  className="mt-4 font-display text-3xl font-medium leading-tight text-orathum-ivory"
                 >
                   Guarda tu historial y personaliza tus lecturas.
                 </h2>
-                <p id="auth-modal-description" className="mt-3 text-sm leading-6 text-stone-400">
+                <p id="auth-modal-description" className="mt-3 text-sm leading-6 text-orathum-ivory/65">
                   Ingresa para conservar tus lecturas y recibir interpretaciones que recuerden tu camino. Es opcional:
                   también puedes seguir como invitado.
                 </p>
@@ -124,7 +124,7 @@ export function AuthModal() {
                 type="button"
                 onClick={closeAuthModal}
                 aria-label="Cerrar"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-stone-300 transition-colors hover:border-amber-100/30 hover:text-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-orathum-ivory/75 transition-colors hover:border-orathum-gold/30 hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-deep"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -134,7 +134,7 @@ export function AuthModal() {
               <button
                 type="button"
                 onClick={() => loginWithProvider('google')}
-                className="flex w-full items-center justify-center gap-3 rounded-full bg-stone-50 px-5 py-3.5 text-sm font-semibold text-gray-950 transition duration-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+                className="flex w-full items-center justify-center gap-3 rounded-full bg-orathum-ivory px-5 py-3.5 text-sm font-semibold text-orathum-deep transition duration-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold focus-visible:ring-offset-4 focus-visible:ring-offset-orathum-deep"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
                   <path
@@ -160,7 +160,7 @@ export function AuthModal() {
               <button
                 type="button"
                 onClick={() => loginWithProvider('apple')}
-                className="flex w-full items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.05] px-5 py-3.5 text-sm font-semibold text-stone-100 transition duration-300 hover:border-amber-100/30 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+                className="flex w-full items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.05] px-5 py-3.5 text-sm font-semibold text-orathum-ivory transition duration-300 hover:border-orathum-gold/30 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold/70 focus-visible:ring-offset-4 focus-visible:ring-offset-orathum-deep"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
                   <path d="M16.37 1.43c0 1.14-.42 2.2-1.26 3.18-.84.98-1.86 1.55-2.94 1.46-.12-1.08.33-2.2 1.14-3.08.81-.88 1.95-1.43 3.06-1.56zM20.7 17.02c-.57 1.32-.84 1.9-1.57 3.06-1.02 1.62-2.46 3.64-4.24 3.66-1.58.02-1.99-1.03-4.13-1.02-2.14.01-2.59 1.04-4.17 1.02-1.78-.02-3.14-1.84-4.16-3.46-2.86-4.55-3.16-9.89-1.4-12.73 1.25-2.02 3.23-3.2 5.09-3.2 1.89 0 3.08 1.04 4.64 1.04 1.51 0 2.43-1.04 4.61-1.04 1.65 0 3.4.9 4.65 2.45-4.09 2.24-3.43 8.08.68 10.22z" />
@@ -171,14 +171,14 @@ export function AuthModal() {
               <button
                 type="button"
                 onClick={closeAuthModal}
-                className="w-full rounded-full px-5 py-3 text-sm font-medium text-stone-400 transition-colors hover:text-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
+                className="w-full rounded-full px-5 py-3 text-sm font-medium text-orathum-ivory/65 transition-colors hover:text-orathum-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold/70 focus-visible:ring-offset-4 focus-visible:ring-offset-orathum-deep"
               >
                 Seguir como invitado
               </button>
             </div>
 
-            <p className="relative mt-5 flex items-start gap-2 text-xs leading-5 text-stone-500">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-100/60" aria-hidden="true" />
+            <p className="relative mt-5 flex items-start gap-2 text-xs leading-5 text-orathum-ivory/50">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-orathum-gold/60" aria-hidden="true" />
               Solo usamos tu nombre y tu historial de lecturas para personalizar tu experiencia. Puedes salir cuando
               quieras.
             </p>

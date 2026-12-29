@@ -1,8 +1,8 @@
-# Arquitectura de Esotérico MVP
+# Arquitectura de ORATHUM
 
 ## Visión General
 
-Esotérico MVP es una plataforma web de experiencias personalizadas inspiradas en prácticas esotéricas y simbólicas, potenciadas mediante inteligencia artificial.
+ORATHUM es una plataforma web de experiencias simbólicas personalizadas, potenciadas mediante inteligencia artificial y guiadas por el Guardián del Conocimiento.
 
 ## Stack Tecnológico
 

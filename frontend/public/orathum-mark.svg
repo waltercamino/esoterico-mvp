@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="ORATHUM">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E9E0CD"/>
+      <stop offset="52%" stop-color="#B99A62"/>
+      <stop offset="100%" stop-color="#713F4C"/>
+    </linearGradient>
+  </defs>
+  <path d="M64 18C70 48 80 58 110 64C80 70 70 80 64 110C58 80 48 70 18 64C48 58 58 48 64 18Z" fill="url(#gold)"/>
+  <path d="M64 44.5C66.25 56.25 71.75 61.75 83.5 64C71.75 66.25 66.25 71.75 64 83.5C61.75 71.75 56.25 66.25 44.5 64C56.25 61.75 61.75 56.25 64 44.5Z" fill="#E9E0CD" fill-opacity="0.86"/>
+</svg>

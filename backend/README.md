@@ -1,4 +1,4 @@
-# Esotérico MVP - Backend
+# ORATHUM - Backend
 
 Backend construido con FastAPI y PostgreSQL.
 
