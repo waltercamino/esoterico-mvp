@@ -58,8 +58,9 @@ export interface TeaserResponse {
 }
 
 export interface PaymentPreferenceResponse {
-  preference_id: string
-  init_point: string
+  order_id_mp: string
+  status: string
+  mp_status?: string | null
   payment_id: string
 }
 

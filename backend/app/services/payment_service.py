@@ -1,7 +1,7 @@
+import uuid
 from abc import ABC, abstractmethod
-from typing import Any
 
-import mercadopago
+import httpx
 
 from ..core.config import settings
 
@@ -12,8 +12,16 @@ class PaymentServiceError(Exception):
 
 class PaymentService(ABC):
     @abstractmethod
-    def create_preference(self, order_id: str, amount: float, currency: str, description: str) -> dict:
-        """Retorna {"preference_id": str, "init_point": str}"""
+    def create_preference(
+        self,
+        order_id: str,
+        amount: float,
+        currency: str,
+        description: str,
+        card_token: str,
+        payer_email: str,
+    ) -> dict:
+        """Retorna {"order_id_mp": str, "status": str, "mapped_status": str}"""
         raise NotImplementedError
 
     @abstractmethod
@@ -22,73 +30,103 @@ class PaymentService(ABC):
         raise NotImplementedError
 
 
+ORDER_STATUS_MAP = {
+    "approved": "approved",
+    "processed": "approved",
+    "cancelled": "rejected",
+    "canceled": "rejected",
+    "rejected": "rejected",
+    "failed": "rejected",
+    "pending": "pending",
+    "action_required": "pending",
+    "waiting_payment": "pending",
+    "in_process": "pending",
+    "processing": "pending",
+    "created": "pending",
+}
+
+
+def map_order_status(raw_status: str | None) -> str:
+    return ORDER_STATUS_MAP.get(str(raw_status or "").lower(), "pending")
+
+
 class MercadoPagoService(PaymentService):
     def __init__(self, access_token: str):
-        self.sdk = mercadopago.SDK(access_token)
+        self.access_token = access_token
+        self.base_url = "https://api.mercadopago.com/v1/orders"
 
-    def create_preference(self, order_id: str, amount: float, currency: str, description: str) -> dict:
-        preference_data = {
-            "items": [
-                {
-                    "title": description,
-                    "quantity": 1,
-                    "unit_price": float(amount),
-                    "currency_id": currency,
-                }
-            ],
-            "back_urls": {
-                "success": settings.MERCADOPAGO_SUCCESS_URL,
-                "failure": settings.MERCADOPAGO_FAILURE_URL,
-                "pending": settings.MERCADOPAGO_PENDING_URL,
-            },
-            "notification_url": settings.MERCADOPAGO_WEBHOOK_URL,
+    def create_preference(
+        self,
+        order_id: str,
+        amount: float,
+        currency: str,
+        description: str,
+        card_token: str,
+        payer_email: str,
+    ) -> dict:
+        headers = {
+            "Authorization": f"Bearer {self.access_token}",
+            "Content-Type": "application/json",
+            "X-Idempotency-Key": str(uuid.uuid4()),
+        }
+
+        payload = {
+            "type": "online",
+            "processing_mode": "automatic",
             "external_reference": order_id,
-            "auto_return": "approved",
+            "total_amount": f"{float(amount):.2f}",
+            "payer": {"email": payer_email},
+            "transactions": {
+                "payments": [
+                    {
+                        "amount": f"{float(amount):.2f}",
+                        "payment_method": {
+                            "id": "master",
+                            "type": "credit_card",
+                            "token": card_token,
+                            "installments": 1,
+                        },
+                    }
+                ]
+            },
         }
 
         try:
-            response = self.sdk.preference().create(preference_data)
-        except Exception as exc:
-            raise PaymentServiceError(f"Error creating preference: {exc}") from exc
-
-        if response.get("status") != 201:
-            raise PaymentServiceError(f"Error creating preference: {response}")
-
-        preference = response.get("response") or {}
-        try:
+            response = httpx.post(self.base_url, json=payload, headers=headers, timeout=20.0)
+            response.raise_for_status()
+            data = response.json()
             return {
-                "preference_id": preference["id"],
-                "init_point": preference["init_point"],
+                "order_id_mp": data["id"],
+                "status": data.get("status"),
+                "mapped_status": map_order_status(data.get("status")),
             }
-        except (KeyError, TypeError) as exc:
-            raise PaymentServiceError(f"Invalid preference response: {response}") from exc
+        except Exception as e:
+            raise PaymentServiceError(f"Error creando Order en MP: {e}") from e
 
     def process_webhook(self, payload: dict) -> dict:
         data = payload.get("data") if isinstance(payload, dict) else None
-        if not isinstance(data, dict) or "id" not in data or data["id"] in (None, ""):
+        if not isinstance(data, dict) or not data.get("id"):
             raise PaymentServiceError("Invalid webhook payload")
 
-        payment_id = data["id"]
+        order_id_mp = str(data["id"])
+        headers = {"Authorization": f"Bearer {self.access_token}"}
 
         try:
-            payment_info = self.sdk.payment().get(payment_id)
+            response = httpx.get(
+                f"{self.base_url}/{order_id_mp}", headers=headers, timeout=10.0
+            )
+            response.raise_for_status()
+            order_data = response.json()
         except Exception as exc:
-            raise PaymentServiceError(f"Error getting payment info: {exc}") from exc
+            raise PaymentServiceError(f"Error consultando Order en MP: {exc}") from exc
 
-        if payment_info.get("status") != 200:
-            raise PaymentServiceError(f"Error getting payment info: {payment_info}")
-
-        payment_data: Any = payment_info.get("response") or {}
-        try:
-            status = payment_data["status"]
-            provider_payment_id = payment_data["id"]
-        except (KeyError, TypeError) as exc:
-            raise PaymentServiceError(f"Invalid payment response: {payment_info}") from exc
+        raw_status = str(order_data.get("status") or "").lower()
+        mapped_status = map_order_status(raw_status)
 
         return {
-            "status": status,
-            "provider_payment_id": str(provider_payment_id),
-            "external_reference": payment_data.get("external_reference"),
+            "status": mapped_status,
+            "provider_payment_id": str(order_data.get("id") or order_id_mp),
+            "external_reference": order_data.get("external_reference"),
         }
 
 

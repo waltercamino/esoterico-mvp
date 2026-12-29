@@ -3,28 +3,27 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
   ArrowLeft,
-  LoaderCircle,
-  LockKeyhole,
   Quote,
   RotateCcw,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { apiRequest } from '../../shared/lib/api'
 import { getErrorMessage } from '../../shared/lib/errors'
-import { formatPrice } from '../../shared/lib/format'
 import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
-import { isValidUuid, rememberPendingOrder } from '../../shared/lib/session'
+import { isValidUuid } from '../../shared/lib/session'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
 import { LoadingRitual } from '../../shared/ui/LoadingRitual'
-import type { Experience, PaymentPreferenceResponse, TeaserResponse } from '../../shared/types/api'
+import type { Experience, TeaserResponse } from '../../shared/types/api'
+import { PaymentForm } from '../payment/PaymentForm'
 
 type TeaserStatus = 'loading' | 'ready' | 'error'
 
 export function TeaserPage() {
   const { orderId } = useParams<{ orderId: string }>()
   const location = useLocation()
+  const navigate = useNavigate()
   const navigationInputType = (location.state as { inputType?: string } | null)?.inputType
   const validOrderId = isValidUuid(orderId)
 
@@ -34,8 +33,6 @@ export function TeaserPage() {
   const [attempt, setAttempt] = useState(0)
   const [experiences, setExperiences] = useState<Experience[]>([])
   const [teaserExperienceSlug, setTeaserExperienceSlug] = useState<string | null>(null)
-  const [isPaying, setIsPaying] = useState(false)
-  const [payError, setPayError] = useState<string | null>(null)
 
   const requestRef = useRef<{ key: string; promise: Promise<TeaserResponse> } | null>(null)
 
@@ -114,35 +111,6 @@ export function TeaserPage() {
     }
   }, [attempt, orderId, validOrderId])
 
-  async function handleUnlock() {
-    if (!validOrderId || !orderId || isPaying) {
-      return
-    }
-
-    setIsPaying(true)
-    setPayError(null)
-
-    try {
-      const preference = await apiRequest<PaymentPreferenceResponse>(
-        `/payments/create-preference?order_id=${encodeURIComponent(orderId)}`,
-        { method: 'POST' }
-      )
-
-      const checkoutUrl = new URL(preference.init_point)
-      if (checkoutUrl.protocol !== 'https:' && checkoutUrl.protocol !== 'http:') {
-        throw new Error('Invalid checkout URL')
-      }
-
-      rememberPendingOrder(orderId)
-      window.location.assign(checkoutUrl.toString())
-    } catch (error) {
-      setPayError(getErrorMessage(error, 'No pudimos iniciar el pago. Inténtalo nuevamente en unos instantes.'))
-      setIsPaying(false)
-    }
-  }
-
-  const priceLabel = experience ? formatPrice(experience.price, experience.currency) : null
-
   return (
     <motion.main
       variants={pageVariants}
@@ -203,61 +171,44 @@ export function TeaserPage() {
           <motion.section
             variants={fadeUp}
             aria-labelledby="unlock-title"
-            className="mt-8 rounded-[2rem] border border-white/10 bg-gray-950/65 p-6 text-left shadow-[0_30px_80px_-40px_rgba(0,0,0,1)] backdrop-blur-xl sm:p-8"
+            className="mx-auto mt-8 max-w-2xl text-left"
           >
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-lg">
-                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-amber-100/60">
-                  Paso 3 de 3 · Lectura completa
-                </p>
-                <h2
-                  id="unlock-title"
-                  className="mt-2 font-display text-3xl font-medium leading-tight text-stone-50 sm:text-4xl"
-                >
-                  Lo que esta frase apenas roza.
-                </h2>
-                <p className="mt-3 text-sm leading-7 text-stone-400">
-                  {isTextExperience
-                    ? 'La lectura completa profundiza en tus números y te entrega una interpretación más amplia junto a un consejo simbólico para este momento. Es un pago único, sin suscripciones.'
-                    : 'La lectura completa profundiza en tus trazos y te entrega una interpretación más amplia junto a un consejo simbólico para este momento. Es un pago único, sin suscripciones.'}
-                </p>
-              </div>
-
-              <div className="w-full shrink-0 sm:w-64">
-                <button
-                  type="button"
-                  onClick={handleUnlock}
-                  disabled={isPaying}
-                  aria-busy={isPaying}
-                  className="inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-amber-100 px-5 py-4 text-sm font-semibold leading-tight tracking-wide text-gray-950 shadow-[0_0_45px_-14px_rgba(253,230,138,0.65)] transition duration-300 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-100 focus-visible:ring-offset-4 focus-visible:ring-offset-gray-950"
-                >
-                  {isPaying ? (
-                    <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <LockKeyhole className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>
-                    {isPaying
-                      ? 'Abriendo Mercado Pago...'
-                      : `Revelar lectura completa${priceLabel ? ` por ${priceLabel}` : ''}`}
-                  </span>
-                </button>
-                <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs leading-5 text-stone-500">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-amber-100/60" aria-hidden="true" />
-                  Pago único y seguro con Mercado Pago
-                </p>
-              </div>
+            <div className="text-center">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-amber-100/60">
+                Paso 3 de 3 · Lectura completa
+              </p>
+              <h2
+                id="unlock-title"
+                className="mt-2 font-display text-3xl font-medium leading-tight text-stone-50 sm:text-4xl"
+              >
+                Lo que esta frase apenas roza.
+              </h2>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-stone-400">
+                {isTextExperience
+                  ? 'La lectura completa profundiza en tus números y te entrega una interpretación más amplia junto a un consejo simbólico para este momento. Es un pago único, sin suscripciones.'
+                  : 'La lectura completa profundiza en tus trazos y te entrega una interpretación más amplia junto a un consejo simbólico para este momento. Es un pago único, sin suscripciones.'}
+              </p>
             </div>
 
-            {payError && (
-              <p
-                role="alert"
-                className="mt-5 flex items-start gap-2 rounded-xl border border-rose-300/20 bg-rose-400/[0.08] px-4 py-3 text-sm leading-6 text-rose-100"
-              >
-                <AlertCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{payError}</span>
-              </p>
-            )}
+            <div className="mt-8">
+              {experience && orderId ? (
+                <PaymentForm
+                  orderId={orderId}
+                  amount={experience.price}
+                  currency={experience.currency}
+                  onSuccess={() => navigate(`/resultado/${orderId}`)}
+                />
+              ) : (
+                <p className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-6 text-center text-sm text-stone-400">
+                  Preparando el formulario de pago...
+                </p>
+              )}
+            </div>
+
+            <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs leading-5 text-stone-500">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-100/60" aria-hidden="true" />
+              Pago único y seguro con Mercado Pago
+            </p>
           </motion.section>
 
           <motion.p variants={fadeUp} className="mt-7 text-xs leading-6 text-stone-500">

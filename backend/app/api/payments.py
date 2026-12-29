@@ -19,11 +19,20 @@ router = APIRouter(prefix="/payments", tags=["Payments"])
 @router.post("/create-preference")
 async def create_payment_preference(
     order_id: uuid.UUID,
+    payload: dict,
     db: Session = Depends(get_db),
     guest_id: str = Depends(get_guest_id),
     user: User | None = Depends(get_current_user_optional),
 ):
-    """Crea una preferencia de pago en Mercado Pago."""
+    """Crea una Order en Mercado Pago con la tarjeta tokenizada."""
+    card_token = payload.get("card_token")
+    payer_email = payload.get("payer_email")
+    if not card_token or not payer_email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="card_token and payer_email are required",
+        )
+
     order = find_accessible_order(db, order_id, guest_id, user)
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
@@ -67,6 +76,8 @@ async def create_payment_preference(
             amount=float(experience.price),
             currency=experience.currency,
             description=experience.name,
+            card_token=str(card_token),
+            payer_email=str(payer_email),
         )
     except PaymentServiceError as exc:
         raise HTTPException(
@@ -74,34 +85,46 @@ async def create_payment_preference(
             detail=str(exc),
         ) from exc
 
+    mapped_status = preference.get("mapped_status", "pending")
+
     if existing_payment:
         payment = existing_payment
         payment.amount = experience.price
         payment.currency = experience.currency
-        payment.status = PaymentStatus.PENDING
         payment.provider = "mercado_pago"
-        payment.provider_payment_id = preference["preference_id"]
+        payment.provider_payment_id = preference["order_id_mp"]
     else:
         payment = Payment(
             order_id=order.id,
             amount=experience.price,
             currency=experience.currency,
-            status=PaymentStatus.PENDING,
             provider="mercado_pago",
-            provider_payment_id=preference["preference_id"],
+            provider_payment_id=preference["order_id_mp"],
         )
         db.add(payment)
         db.flush()
 
-    order.status = OrderStatus.PENDING_PAYMENT
     order.payment_id = payment.id
+
+    if mapped_status == "approved":
+        payment.status = PaymentStatus.APPROVED
+        payment.confirmed_at = payment.confirmed_at or datetime.utcnow()
+        order.status = OrderStatus.PAID
+        order.paid_at = order.paid_at or datetime.utcnow()
+    elif mapped_status == "rejected":
+        payment.status = PaymentStatus.REJECTED
+        order.status = OrderStatus.PENDING_PAYMENT
+    else:
+        payment.status = PaymentStatus.PENDING
+        order.status = OrderStatus.PENDING_PAYMENT
 
     db.commit()
     db.refresh(payment)
 
     return {
-        "preference_id": preference["preference_id"],
-        "init_point": preference["init_point"],
+        "order_id_mp": preference["order_id_mp"],
+        "status": mapped_status,
+        "mp_status": preference.get("status"),
         "payment_id": str(payment.id),
     }
 
