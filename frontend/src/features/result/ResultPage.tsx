@@ -116,6 +116,16 @@ export function ResultPage() {
   const reading = state.phase === 'ready' ? parseReadingResult(state.payload) : null
   const experienceInfo = state.phase === 'ready' ? state.payload.experience : undefined
   const isTextReading = experienceInfo?.input_type === 'text'
+  const numerology = state.phase === 'ready' ? state.payload.numerology_results : undefined
+  const numerologyChips =
+    isTextReading && numerology
+      ? [
+          { label: 'Camino de Vida', value: numerology.life_path },
+          { label: 'Expresión', value: numerology.expression },
+          { label: 'Alma', value: numerology.soul_urge },
+          { label: 'Personalidad', value: numerology.personality },
+        ]
+      : []
   const developmentParagraphs = reading?.development
     ? reading.development
         .split(/\n+/)
@@ -268,6 +278,32 @@ export function ResultPage() {
                 aria-hidden="true"
                 className="my-10 h-px bg-orathum-copper/30"
               />
+
+              {numerologyChips.length > 0 && (
+                <section aria-labelledby="numerology-numbers" className="mb-10">
+                  <h2
+                    id="numerology-numbers"
+                    className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-orathum-copper-deep/60"
+                  >
+                    Tus números
+                  </h2>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {numerologyChips.map((chip) => (
+                      <div
+                        key={chip.label}
+                        className="flex min-w-[7.5rem] flex-1 flex-col gap-2 rounded-xl border border-orathum-stone bg-orathum-stone/25 px-4 py-4 text-center sm:min-w-[8.5rem]"
+                      >
+                        <span className="mx-auto rounded-full bg-orathum-stone/70 px-2.5 py-0.5 text-[0.58rem] font-semibold uppercase tracking-[0.18em] text-orathum-graphite/70">
+                          {chip.label}
+                        </span>
+                        <span className="font-display text-3xl font-medium leading-none text-orathum-copper-deep">
+                          {chip.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {developmentParagraphs.length > 0 && (
                 <section aria-labelledby="reading-development">

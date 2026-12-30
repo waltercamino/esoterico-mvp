@@ -76,6 +76,15 @@ export interface ReadingResult {
   [key: string]: string
 }
 
+export interface NumerologyResults {
+  life_path: number
+  expression: number
+  soul_urge: number
+  personality: number
+  master_numbers: number[]
+  computed_at?: string
+}
+
 export interface ProcessOrderResponse {
   order_id: string
   status: OrderStatus
@@ -83,6 +92,7 @@ export interface ProcessOrderResponse {
   ai_cost: number | null
   result?: ReadingResult
   experience?: ExperienceSummary
+  numerology_results?: NumerologyResults | null
   user_context?: string | null
   ai_provider?: string | null
   ai_attempts?: AiAttempt[]

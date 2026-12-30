@@ -13,8 +13,14 @@ from ..models.user import User
 from ..schemas.order import NumerologyInput, OrderCreate, OrderRead
 from ..services import storage_service
 from ..services.ai_engine import AIService, AIServiceError
-from ..services.numerology_service import build_numerology_prompt
-from ..services.teaser_service import generate_teaser
+from ..services.numerology_fallback import generate_deterministic_reading
+from ..services.numerology_service import (
+    build_numerology_prompt,
+    compute_and_persist,
+    describe_numbers,
+    numbers_from_results,
+)
+from ..services.teaser_service import generate_teaser, validate_numerology_ai_response
 from ..services.user_context_service import append_user_context, build_user_context
 from .deps import (
     find_accessible_order,
@@ -61,6 +67,12 @@ def _parse_result_text(result_text: str | None) -> dict:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def _content_to_text(content: dict | None) -> str:
+    if not isinstance(content, dict):
+        return ""
+    return "\n".join(str(value) for value in content.values())
+
+
 def _build_process_response(
     order: Order,
     experience: Experience,
@@ -76,6 +88,7 @@ def _build_process_response(
         "ai_cost": float(order.ai_cost) if order.ai_cost is not None else None,
         "result": content,
         "experience": _experience_payload(experience),
+        "numerology_results": order.numerology_results,
         "user_context": order.user_context,
         "ai_provider": ai_provider,
         "ai_attempts": ai_attempts or [],
@@ -186,8 +199,15 @@ async def generate_order_teaser(
     user_context = order.user_context
 
     teaser_input: dict | None = None
+    numerology_results: dict | None = None
     if experience.input_type == "text":
         parsed_input = _validate_numerology_input(order)
+        numerology_results = compute_and_persist(
+            order.id,
+            parsed_input.full_name,
+            parsed_input.birth_date,
+            db,
+        )
         teaser_input = parsed_input.model_dump()
     elif "image_path" not in input_data:
         raise HTTPException(
@@ -213,6 +233,7 @@ async def generate_order_teaser(
             input_data=teaser_input,
             experience_name=experience.name,
             user_context=user_context,
+            numerology_results=numerology_results,
         )
         teaser = teaser_result["teaser"]
 
@@ -266,10 +287,21 @@ async def process_order(
 
     if experience.input_type == "text":
         numerology_input = _validate_numerology_input(order)
+        if order.numerology_results:
+            numerology_results = order.numerology_results
+        else:
+            numerology_results = compute_and_persist(
+                order.id,
+                numerology_input.full_name,
+                numerology_input.birth_date,
+                db,
+            )
+        numbers = numbers_from_results(numerology_results)
         prompt = build_numerology_prompt(
             full_name=numerology_input.full_name,
             birth_date=numerology_input.birth_date,
             experience_name=experience.name,
+            numbers=numbers,
         )
         prompt = append_user_context(prompt, user_context)
         try:
@@ -282,6 +314,34 @@ async def process_order(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail=str(exc),
             ) from exc
+
+        content = ai_result["content"]
+        validation = validate_numerology_ai_response(_content_to_text(content), numerology_results)
+        if not validation["valid"]:
+            correction = (
+                f"Los números correctos son:\n{describe_numbers(numbers)}\n"
+                "Usá EXCLUSIVAMENTE esos. No inventes otros."
+            )
+            retry_result: dict | None = None
+            try:
+                retry_result = await ai_service.interpret_text(
+                    prompt=f"{prompt}\n\n{correction}",
+                    experience_slug=experience.slug,
+                )
+            except AIServiceError:
+                retry_result = None
+
+            retry_content = retry_result["content"] if retry_result else None
+            retry_validation = (
+                validate_numerology_ai_response(_content_to_text(retry_content), numerology_results)
+                if retry_content
+                else None
+            )
+            if retry_result and retry_validation and retry_validation["valid"]:
+                content = retry_content
+                ai_result = retry_result
+            else:
+                content = generate_deterministic_reading(numbers, numerology_input.full_name)
     else:
         image_path = input_data.get("image_path")
         if not image_path:
@@ -321,7 +381,8 @@ async def process_order(
                 detail=str(exc),
             ) from exc
 
-    content = ai_result["content"]
+        content = ai_result["content"]
+
     order.result_text = json.dumps(content, ensure_ascii=False)
     order.ai_cost = ai_result["ai_cost"]
     order.status = OrderStatus.COMPLETED

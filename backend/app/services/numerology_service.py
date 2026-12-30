@@ -1,5 +1,10 @@
-from datetime import date
+from datetime import date, datetime, timezone
 import unicodedata
+import uuid
+
+from sqlalchemy.orm import Session
+
+from ..models.order import Order
 
 MASTER_NUMBERS = {11, 22, 33}
 
@@ -73,6 +78,40 @@ def compute_numerology(full_name: str, birth_date: str) -> dict[str, int]:
     }
 
 
+def compute_and_persist(
+    order_id: uuid.UUID | str,
+    full_name: str,
+    birth_date: str,
+    db: Session,
+) -> dict:
+    """Calcula los números, los persiste en la orden y devuelve el payload estructurado."""
+    numbers = compute_numerology(full_name, birth_date)
+    master_numbers = sorted({value for value in numbers.values() if value in MASTER_NUMBERS})
+    payload = {
+        **numbers,
+        "master_numbers": master_numbers,
+        "computed_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    parsed_id = order_id if isinstance(order_id, uuid.UUID) else uuid.UUID(str(order_id))
+    order = db.get(Order, parsed_id)
+    if order is not None:
+        order.numerology_results = payload
+        db.commit()
+        db.refresh(order)
+
+    return payload
+
+
+def numbers_from_results(results: dict) -> dict[str, int]:
+    """Extrae solo los cuatro números desde un payload persistido."""
+    return {
+        key: int(results[key])
+        for key in ("life_path", "expression", "soul_urge", "personality")
+        if key in results
+    }
+
+
 def describe_numbers(numbers: dict[str, int]) -> str:
     labels = {
         "life_path": "Camino de vida",
@@ -94,8 +133,9 @@ def build_numerology_prompt(
     birth_date: str,
     experience_name: str,
     teaser: bool = False,
+    numbers: dict[str, int] | None = None,
 ) -> str:
-    numbers = compute_numerology(full_name, birth_date)
+    numbers = numbers or compute_numerology(full_name, birth_date)
     numbers_block = describe_numbers(numbers)
 
     if teaser:
@@ -118,8 +158,9 @@ def build_numerology_prompt(
         f"Fecha de nacimiento: {birth_date}.\n"
         f"Números calculados:\n{numbers_block}\n\n"
         "Redacta en español, con tono místico, empático y cinematográfico, una lectura coherente basada en estos "
-        "números. Menciona explícitamente en cifras el camino de vida y al menos otro de los números calculados. "
-        "No hagas diagnósticos médicos. No hables de manos ni de líneas de la mano.\n"
+        "números. Menciona explícitamente en cifras los cuatro números calculados, cada uno junto a su concepto: "
+        "Camino de Vida, Número de Expresión, Impulso del Alma y Número de Personalidad. "
+        "No inventes ni cambies cifras. No hagas diagnósticos médicos. No hables de manos ni de líneas de la mano.\n"
         "Responde SOLO en formato JSON con las claves: 'frase_impacto' (máximo 20 palabras), "
         "'desarrollo_breve' (2 o 3 párrafos separados por doble salto de línea) y 'consejo_simbolico' "
         "(una recomendación breve y cálida)."
