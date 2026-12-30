@@ -15,11 +15,13 @@ import { ApiError, apiRequest } from '../../shared/lib/api'
 import { getErrorMessage } from '../../shared/lib/errors'
 import { formatReadingDate } from '../../shared/lib/format'
 import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
+import { orderImageUrl } from '../../shared/lib/orderImage'
 import { parseReadingResult } from '../../shared/lib/reading'
 import { isValidUuid, loadReadingFromSession, saveReadingToSession } from '../../shared/lib/session'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
 import { LoadingRitual } from '../../shared/ui/LoadingRitual'
 import type { ProcessOrderResponse } from '../../shared/types/api'
+import { PalmVisualOverlay } from './PalmVisualOverlay'
 
 type ResultState =
   | { phase: 'loading' }
@@ -116,6 +118,8 @@ export function ResultPage() {
   const reading = state.phase === 'ready' ? parseReadingResult(state.payload) : null
   const experienceInfo = state.phase === 'ready' ? state.payload.experience : undefined
   const isTextReading = experienceInfo?.input_type === 'text'
+  const isImageReading = experienceInfo?.input_type === 'image'
+  const visualAnalysis = state.phase === 'ready' ? state.payload.visual_analysis : undefined
   const numerology = state.phase === 'ready' ? state.payload.numerology_results : undefined
   const numerologyChips =
     isTextReading && numerology
@@ -180,6 +184,32 @@ export function ResultPage() {
       })
       if (clone.className && /radial-gradient|bg-gradient/.test(clone.className)) {
         sanitizeBackground(clone)
+      }
+
+      const photo = clone.querySelector<HTMLImageElement>('img[data-result-image]')
+      if (photo) {
+        try {
+          const response = await fetch(orderImageUrl(orderId), { credentials: 'include' })
+          if (response.ok) {
+            const blob = await response.blob()
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader()
+              reader.onload = () => resolve(String(reader.result))
+              reader.onerror = () => reject(reader.error ?? new Error('No se pudo leer la fotografía'))
+              reader.readAsDataURL(blob)
+            })
+            await new Promise<void>((resolve) => {
+              photo.onload = () => resolve()
+              photo.onerror = () => resolve()
+              photo.src = dataUrl
+              if (photo.complete && photo.naturalWidth > 0) {
+                resolve()
+              }
+            })
+          }
+        } catch (error) {
+          console.warn('No se pudo precargar la fotografía para la descarga:', error)
+        }
       }
 
       if (document.fonts?.ready) {
@@ -303,6 +333,10 @@ export function ResultPage() {
                     ))}
                   </div>
                 </section>
+              )}
+
+              {isImageReading && visualAnalysis?.lines && orderId && (
+                <PalmVisualOverlay orderId={orderId} analysis={visualAnalysis} />
               )}
 
               {developmentParagraphs.length > 0 && (

@@ -2,6 +2,7 @@ import json
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,6 +15,13 @@ from ..schemas.order import NumerologyInput, OrderCreate, OrderRead
 from ..services import storage_service
 from ..services.ai_engine import AIService, AIServiceError
 from ..services.numerology_fallback import generate_deterministic_reading
+from ..services.palm_vision_service import (
+    LINE_LABELS,
+    build_visual_evidence,
+    detect_palm_lines,
+    remove_unverified_line_mentions,
+    validate_reading_line_evidence,
+)
 from ..services.numerology_service import (
     build_numerology_prompt,
     compute_and_persist,
@@ -35,6 +43,12 @@ PROCESSABLE_STATUSES = (OrderStatus.DRAFT, OrderStatus.PAID)
 INVALID_NUMEROLOGY_DETAIL = (
     "Datos de entrada inválidos: se requieren full_name y birth_date (AAAA-MM-DD)."
 )
+IMAGE_MEDIA_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
 
 
 def _get_accessible_order(
@@ -89,6 +103,7 @@ def _build_process_response(
         "result": content,
         "experience": _experience_payload(experience),
         "numerology_results": order.numerology_results,
+        "visual_analysis": order.visual_analysis,
         "user_context": order.user_context,
         "ai_provider": ai_provider,
         "ai_attempts": ai_attempts or [],
@@ -179,6 +194,36 @@ async def upload_order_image(
     db.commit()
     db.refresh(order)
     return order
+
+
+@router.get("/{order_id}/image")
+def get_order_image(
+    order_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    guest_id: str = Depends(get_guest_id),
+    user: User | None = Depends(get_current_user_optional),
+):
+    order = _get_accessible_order(db, order_id, guest_id, user)
+    image_path = (order.input_data or {}).get("image_path")
+    if not isinstance(image_path, str) or not image_path:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order image not found")
+
+    try:
+        resolved_path = storage_service.resolve_upload_path(image_path)
+    except (ValueError, OSError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Order image not found",
+        ) from exc
+    if not resolved_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order image not found")
+
+    media_type = IMAGE_MEDIA_TYPES.get(resolved_path.suffix.lower(), "application/octet-stream")
+    return FileResponse(
+        path=resolved_path,
+        media_type=media_type,
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 @router.post("/{order_id}/generate-teaser")
@@ -363,10 +408,30 @@ async def process_order(
                 detail="Uploaded image file not found",
             )
 
+        existing_analysis = order.visual_analysis
+        if isinstance(existing_analysis, dict) and "error" not in existing_analysis:
+            visual_analysis = existing_analysis
+        else:
+            image_mime = IMAGE_MEDIA_TYPES.get(resolved_path.suffix.lower(), "")
+            image_bytes = b""
+            try:
+                image_bytes = resolved_path.read_bytes()
+            except OSError:
+                image_bytes = b""
+            detection = await detect_palm_lines(image_bytes, image_mime)
+            visual_analysis = detection if "error" not in detection else None
+            if visual_analysis is not None:
+                order.visual_analysis = visual_analysis
+                db.commit()
+
         prompt = (
             f"Realiza la interpretación simbólica para la experiencia "
-            f"'{experience.name}' a partir de la fotografía adjunta."
+            f"'{experience.name}' a partir de la fotografía adjunta. "
+            "Basate en los trazos visibles de la palma y no inventes líneas que la evidencia no respalde."
         )
+        evidence = build_visual_evidence(visual_analysis)
+        if evidence:
+            prompt = f"{prompt}\n\n{evidence}"
         prompt = append_user_context(prompt, user_context)
 
         try:
@@ -382,6 +447,37 @@ async def process_order(
             ) from exc
 
         content = ai_result["content"]
+        if visual_analysis is not None:
+            validation = validate_reading_line_evidence(content, visual_analysis)
+            if not validation["valid"]:
+                mismatched_labels = ", ".join(
+                    LINE_LABELS.get(key, key) for key in validation["mismatches"]
+                )
+                correction = (
+                    f"La lectura menciona líneas que NO se identificaron con seguridad en la fotografía: "
+                    f"{mismatched_labels}. Reescribí la lectura sin describirlas como presentes y mantené "
+                    "solo lo respaldado por la evidencia visual."
+                )
+                retry_result: dict | None = None
+                try:
+                    retry_result = await ai_service.interpret_image(
+                        image_path=str(image_path),
+                        prompt=f"{prompt}\n\n{correction}",
+                        experience_slug=experience.slug,
+                    )
+                except AIServiceError:
+                    retry_result = None
+
+                if retry_result is not None:
+                    retry_content = retry_result["content"]
+                    retry_validation = validate_reading_line_evidence(retry_content, visual_analysis)
+                    if retry_validation["valid"]:
+                        content = retry_content
+                    else:
+                        content = remove_unverified_line_mentions(retry_content, visual_analysis)
+                    ai_result = retry_result
+                else:
+                    content = remove_unverified_line_mentions(content, visual_analysis)
 
     order.result_text = json.dumps(content, ensure_ascii=False)
     order.ai_cost = ai_result["ai_cost"]

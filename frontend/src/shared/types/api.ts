@@ -85,6 +85,30 @@ export interface NumerologyResults {
   computed_at?: string
 }
 
+export type PalmLineKey = 'heart' | 'head' | 'life'
+
+export interface PalmLinePoint {
+  x: number
+  y: number
+}
+
+export interface PalmLineAnalysis {
+  detected: boolean
+  confidence: number
+  points: PalmLinePoint[]
+  note?: string | null
+}
+
+export interface PalmVisualAnalysis {
+  lines: Record<PalmLineKey, PalmLineAnalysis>
+  quality: {
+    sharpness: number
+    lighting: number
+    palm_visible: boolean
+  }
+  hand_shape: 'tierra' | 'aire' | 'fuego' | 'agua' | 'indeterminada'
+}
+
 export interface ProcessOrderResponse {
   order_id: string
   status: OrderStatus
@@ -93,6 +117,7 @@ export interface ProcessOrderResponse {
   result?: ReadingResult
   experience?: ExperienceSummary
   numerology_results?: NumerologyResults | null
+  visual_analysis?: PalmVisualAnalysis | null
   user_context?: string | null
   ai_provider?: string | null
   ai_attempts?: AiAttempt[]

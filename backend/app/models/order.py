@@ -35,6 +35,7 @@ class Order(Base):
     )
     input_data: Mapped[dict | None] = mapped_column(JSONB, nullable=True) # URL de imagen, datos de nacimiento, etc.
     numerology_results: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    visual_analysis: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     result_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     teaser_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     user_context: Mapped[str | None] = mapped_column(Text, nullable=True)
