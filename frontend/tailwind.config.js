@@ -8,25 +8,22 @@ export default {
     extend: {
       colors: {
         orathum: {
-          deep: '#090F13',
-          night: '#101B20',
-          forest: '#182A2B',
-          gold: '#B99A62',
-          ivory: '#E9E0CD',
+          ivory: '#E8E0D0',
+          plum: '#30232F',
+          graphite: '#242728',
+          copper: '#A87552',
+          'copper-deep': '#855739',
+          'copper-ink': '#68412A',
+          'copper-light': '#C49A73',
+          mineral: '#858875',
+          'mineral-deep': '#3D4435',
+          stone: '#C9BBA7',
           burgundy: '#713F4C',
-        },
-        // Alias deprecated: mantener hasta completar la migración visual.
-        mystic: {
-          950: '#090F13',
-          900: '#101B20',
-          gold: '#B99A62',
-          light: '#E9E0CD',
-          glow: 'rgba(185, 154, 98, 0.15)',
         },
       },
       boxShadow: {
-        'glow-gold': '0 0 40px -10px rgba(185, 154, 98, 0.35)',
-        'glow-inner': 'inset 0 0 20px rgba(185, 154, 98, 0.12)',
+        'glow-copper': '0 0 40px -14px rgba(168, 117, 82, 0.35)',
+        'paper': '0 28px 60px -38px rgba(48, 35, 47, 0.42)',
       },
       fontFamily: {
         sans: ['Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],

@@ -286,17 +286,17 @@ export function ExperiencePage() {
           Cargando experiencia...
         </p>
         <div aria-hidden="true" className="animate-pulse">
-          <div className="h-4 w-32 rounded-full bg-white/10" />
+          <div className="h-4 w-32 rounded-sm bg-orathum-stone/30" />
           <div className="mt-10 grid gap-12 lg:grid-cols-2 lg:gap-16">
             <div>
-              <div className="h-4 w-24 rounded-full bg-white/10" />
-              <div className="mt-6 h-16 w-4/5 rounded-2xl bg-white/10" />
-              <div className="mt-4 h-4 w-full rounded-full bg-white/5" />
-              <div className="mt-3 h-4 w-11/12 rounded-full bg-white/5" />
-              <div className="mt-3 h-4 w-3/5 rounded-full bg-white/5" />
-              <div className="mt-10 h-24 w-full max-w-md rounded-2xl bg-white/5" />
+              <div className="h-4 w-24 rounded-sm bg-orathum-stone/30" />
+              <div className="mt-6 h-16 w-4/5 rounded-xl bg-orathum-stone/30" />
+              <div className="mt-4 h-4 w-full rounded-sm bg-orathum-stone/20" />
+              <div className="mt-3 h-4 w-11/12 rounded-sm bg-orathum-stone/20" />
+              <div className="mt-3 h-4 w-3/5 rounded-sm bg-orathum-stone/20" />
+              <div className="mt-10 h-24 w-full max-w-md rounded-xl bg-orathum-stone/20" />
             </div>
-            <div className="h-[28rem] rounded-[2.25rem] border border-white/10 bg-white/[0.03]" />
+            <div className="h-[28rem] rounded-xl border border-orathum-stone/30 bg-orathum-stone/20" />
           </div>
         </div>
       </motion.main>
@@ -312,22 +312,22 @@ export function ExperiencePage() {
         exit="exit"
         className="mx-auto flex min-h-[60vh] w-full max-w-2xl flex-col items-center justify-center px-5 pb-20 text-center sm:px-8"
       >
-        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-orathum-gold/15 bg-orathum-gold/[0.05] text-orathum-gold/80">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-orathum-copper/20 bg-orathum-copper/5 text-orathum-copper-deep">
           <AlertCircle className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
         </span>
-        <p className="mt-6 text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-orathum-gold/65">
+        <p className="mt-6 text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-orathum-copper-deep/65">
           Experiencia no disponible
         </p>
-        <h1 className="mt-4 text-balance font-display text-4xl font-medium text-orathum-ivory sm:text-5xl">
+        <h1 className="mt-4 text-balance font-display text-4xl font-medium text-orathum-graphite sm:text-5xl">
           Este sendero aún no está disponible.
         </h1>
-        <p className="mt-4 max-w-md text-pretty text-sm leading-7 text-orathum-ivory/65">
+        <p className="mt-4 max-w-md text-pretty text-sm leading-7 text-orathum-graphite/65">
           Puede que la experiencia haya cambiado de nombre o ya no esté activa. Vuelve al inicio para descubrir lo que
           sí está abierto para ti.
         </p>
         <Link
           to="/"
-          className="mt-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-medium text-orathum-ivory/85 transition-colors hover:border-orathum-gold/30 hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold/70 focus-visible:ring-offset-4 focus-visible:ring-offset-orathum-deep"
+          className="mt-8 inline-flex items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-5 py-3 text-sm font-medium text-orathum-graphite/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver al inicio
@@ -345,21 +345,21 @@ export function ExperiencePage() {
         exit="exit"
         className="mx-auto flex min-h-[60vh] w-full max-w-2xl flex-col items-center justify-center px-5 pb-20 text-center sm:px-8"
       >
-        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-orathum-gold/15 bg-orathum-gold/[0.05] text-orathum-gold/80">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-orathum-copper/20 bg-orathum-copper/5 text-orathum-copper-deep">
           <AlertCircle className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
         </span>
-        <p className="mt-6 text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-orathum-gold/65">
+        <p className="mt-6 text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-orathum-copper-deep/65">
           Algo interrumpió el ritual
         </p>
-        <h1 className="mt-4 text-balance font-display text-4xl font-medium text-orathum-ivory sm:text-5xl">
+        <h1 className="mt-4 text-balance font-display text-4xl font-medium text-orathum-graphite sm:text-5xl">
           No pudimos abrir esta experiencia.
         </h1>
-        <p role="alert" className="mt-4 max-w-md text-pretty text-sm leading-7 text-orathum-ivory/65">
+        <p role="alert" className="mt-4 max-w-md text-pretty text-sm leading-7 text-orathum-graphite/65">
           {loadError}
         </p>
         <Link
           to="/"
-          className="mt-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3 text-sm font-medium text-orathum-ivory/85 transition-colors hover:border-orathum-gold/30 hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold/70 focus-visible:ring-offset-4 focus-visible:ring-offset-orathum-deep"
+          className="mt-8 inline-flex items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-5 py-3 text-sm font-medium text-orathum-graphite/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver al inicio
@@ -378,7 +378,7 @@ export function ExperiencePage() {
     >
       <Link
         to="/"
-        className="inline-flex items-center gap-2 rounded-full text-sm text-orathum-ivory/65 transition-colors hover:text-orathum-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold/70 focus-visible:ring-offset-4 focus-visible:ring-offset-orathum-deep"
+        className="inline-flex items-center gap-2 rounded-sm text-sm text-orathum-graphite/65 transition-colors hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Volver al inicio
@@ -394,44 +394,44 @@ export function ExperiencePage() {
         >
           <motion.p
             variants={fadeUp}
-            className="inline-flex items-center gap-2 rounded-full border border-orathum-gold/15 bg-orathum-gold/[0.04] px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.26em] text-orathum-gold/80"
+            className="inline-flex items-center gap-2 rounded-sm border border-orathum-copper/20 bg-orathum-copper/5 px-3.5 py-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.26em] text-orathum-copper-deep"
           >
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="h-px w-7 bg-orathum-copper" aria-hidden="true" />
             Experiencia
           </motion.p>
 
           <motion.h1
             id="experience-title"
             variants={fadeUp}
-            className="mt-5 text-balance font-display text-5xl font-medium leading-[0.95] tracking-[-0.02em] text-orathum-ivory sm:text-6xl lg:text-7xl"
+            className="mt-5 text-balance font-display text-5xl font-medium leading-[0.95] tracking-[-0.02em] text-orathum-graphite sm:text-6xl lg:text-7xl"
           >
             {experience.name}
           </motion.h1>
 
           <motion.p
             variants={fadeUp}
-            className="mt-6 max-w-xl text-pretty text-base leading-8 text-orathum-ivory/80 sm:text-lg"
+            className="mt-6 max-w-xl text-pretty text-base leading-8 text-orathum-graphite/70 sm:text-lg"
           >
             {experience.description}
           </motion.p>
 
           <motion.div
             variants={fadeUp}
-            className="mt-8 flex max-w-md items-center gap-5 rounded-2xl border border-orathum-gold/15 bg-orathum-gold/[0.04] p-5 backdrop-blur-sm"
+            className="mt-8 flex max-w-md items-center gap-5 rounded-xl border border-orathum-copper/15 bg-orathum-stone/50 p-5"
           >
             <div>
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-orathum-gold/75">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-orathum-copper-deep/75">
                 Primera señal
               </p>
-              <p className="mt-1 font-display text-4xl text-orathum-gold">Gratis</p>
+              <p className="mt-1 font-display text-4xl text-orathum-graphite">Gratis</p>
             </div>
-            <div className="h-12 w-px bg-orathum-gold/15" aria-hidden="true" />
-            <p className="text-sm leading-6 text-orathum-ivory/65">
+            <div className="h-12 w-px bg-orathum-copper/15" aria-hidden="true" />
+            <p className="text-sm leading-6 text-orathum-graphite/65">
               Primero recibes una frase gratis. La lectura completa es opcional y verás su oferta antes de pagar.
             </p>
           </motion.div>
 
-          <motion.ul variants={fadeUp} className="mt-8 space-y-3 text-sm text-orathum-ivory/75">
+          <motion.ul variants={fadeUp} className="mt-8 space-y-3 text-sm text-orathum-graphite/75">
             {[
               'Primera revelación gratuita, sin registro',
               'Pago único y seguro a través de Mercado Pago',
@@ -439,7 +439,7 @@ export function ExperiencePage() {
             ].map((item) => (
               <li key={item} className="flex items-start gap-3">
                 <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-orathum-gold/70"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-orathum-copper-deep/70"
                   strokeWidth={1.7}
                   aria-hidden="true"
                 />
@@ -448,7 +448,7 @@ export function ExperiencePage() {
             ))}
           </motion.ul>
 
-          <motion.p variants={fadeUp} className="mt-8 max-w-md text-xs leading-5 text-orathum-ivory/55">
+          <motion.p variants={fadeUp} className="mt-8 max-w-md text-xs leading-5 text-orathum-graphite/60">
             {isTextExperience
               ? 'Tus datos se usan únicamente para generar esta lectura y no se comparten con terceros. Esta experiencia es simbólica y no reemplaza asesoramiento médico, legal ni financiero.'
               : 'Tu fotografía se usa únicamente para generar esta lectura y no se comparte con terceros. Esta experiencia es simbólica y no reemplaza asesoramiento médico, legal ni financiero.'}
@@ -462,22 +462,17 @@ export function ExperiencePage() {
           aria-labelledby="upload-title"
           className="relative"
         >
-          <div className="relative overflow-hidden rounded-[2.25rem] border border-white/10 bg-orathum-deep/70 p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-8">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-orathum-gold/[0.08] blur-3xl"
-            />
-
+          <div className="relative overflow-hidden rounded-xl border border-orathum-stone bg-orathum-stone/50 p-6 shadow-paper sm:p-8">
             <div className="relative mb-6 flex items-start justify-between gap-4">
               <div>
-                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-orathum-gold/60">
+                <p className="text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-orathum-copper-deep/60">
                   Paso 1 de 3
                 </p>
-                <h2 id="upload-title" className="mt-2 font-display text-3xl font-medium text-orathum-ivory sm:text-4xl">
+                <h2 id="upload-title" className="mt-2 font-display text-3xl font-medium text-orathum-graphite sm:text-4xl">
                   {isTextExperience ? 'Completa tus datos' : 'Sube tu fotografía'}
                 </h2>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orathum-gold/15 bg-orathum-gold/[0.05] text-orathum-gold/80">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orathum-copper/15 bg-orathum-copper/5 text-orathum-copper-deep">
                 <LockKeyhole className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
               </span>
             </div>
@@ -488,7 +483,7 @@ export function ExperiencePage() {
                   <div>
                     <label
                       htmlFor="full-name"
-                      className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-orathum-gold/60"
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-orathum-copper-deep"
                     >
                       Nombre completo
                     </label>
@@ -499,13 +494,13 @@ export function ExperiencePage() {
                       onChange={(event) => setFullName(event.target.value)}
                       placeholder="Como aparece en tu acta de nacimiento"
                       autoComplete="name"
-                      className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-orathum-ivory placeholder:text-orathum-ivory/55 focus:border-orathum-gold/40 focus:outline-none focus:ring-2 focus:ring-orathum-gold/40"
+                      className="mt-2 w-full rounded-xl border border-orathum-stone bg-orathum-ivory px-4 py-3 text-base text-orathum-graphite placeholder:text-orathum-graphite/40 focus:border-orathum-copper focus:ring-2 focus:ring-orathum-copper/30"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="birth-date"
-                      className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-orathum-gold/60"
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-orathum-copper-deep"
                     >
                       Fecha de nacimiento
                     </label>
@@ -514,16 +509,16 @@ export function ExperiencePage() {
                       type="date"
                       value={birthDate}
                       onChange={(event) => setBirthDate(event.target.value)}
-                      className="mt-2 w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-base text-orathum-ivory focus:border-orathum-gold/40 focus:outline-none focus:ring-2 focus:ring-orathum-gold/40"
+                      className="mt-2 w-full rounded-xl border border-orathum-stone bg-orathum-ivory px-4 py-3 text-base text-orathum-graphite focus:border-orathum-copper focus:ring-2 focus:ring-orathum-copper/30"
                     />
-                    <p id="birth-help" className="mt-2 text-sm leading-6 text-orathum-ivory/65">
+                    <p id="birth-help" className="mt-2 text-sm leading-6 text-orathum-graphite/65">
                       Usaremos tu nombre y fecha de nacimiento para calcular tus números.
                     </p>
                   </div>
                 </div>
               ) : file && previewUrl ? (
                 <div>
-                  <div className="overflow-hidden rounded-2xl border border-orathum-gold/15 bg-black/40">
+                  <div className="overflow-hidden rounded-xl border border-orathum-stone bg-orathum-ivory">
                     <div className="flex aspect-[4/3] items-center justify-center">
                       <img
                         src={previewUrl}
@@ -535,13 +530,13 @@ export function ExperiencePage() {
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-orathum-ivory/85">{file.name}</p>
-                      <p className="mt-0.5 text-xs text-orathum-ivory/55">{formatFileSize(file.size)}</p>
+                      <p className="truncate text-sm font-medium text-orathum-graphite/85">{file.name}</p>
+                      <p className="mt-0.5 text-xs text-orathum-graphite/55">{formatFileSize(file.size)}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <label
                         htmlFor="hand-photo"
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-sm font-medium text-orathum-ivory/85 transition-colors hover:border-orathum-gold/35 hover:text-orathum-ivory focus-within:ring-2 focus-within:ring-orathum-gold/70 focus-within:ring-offset-2 focus-within:ring-offset-orathum-deep"
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-4 py-2 text-sm font-medium text-orathum-graphite/85 transition-colors hover:border-orathum-copper/40 hover:text-orathum-graphite focus-within:ring-2 focus-within:ring-orathum-copper-deep focus-within:ring-offset-2 focus-within:ring-offset-orathum-ivory"
                       >
                         <ImagePlus className="h-4 w-4" aria-hidden="true" />
                         Cambiar foto
@@ -556,7 +551,7 @@ export function ExperiencePage() {
                       <button
                         type="button"
                         onClick={clearSelection}
-                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-orathum-ivory/65 transition-colors hover:bg-white/[0.05] hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold/70 focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-deep"
+                        className="inline-flex items-center gap-1.5 rounded-sm px-3 py-2 text-sm text-orathum-graphite/65 transition-colors hover:bg-orathum-stone/30 hover:text-orathum-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
                       >
                         <X className="h-4 w-4" aria-hidden="true" />
                         Quitar
@@ -582,22 +577,22 @@ export function ExperiencePage() {
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
-                    className={`flex min-h-[19rem] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10 text-center transition duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-orathum-gold/70 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-orathum-deep ${
+                    className={`flex min-h-[19rem] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center transition duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-orathum-copper-deep peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-orathum-ivory ${
                       dragActive
-                        ? 'border-orathum-gold/70 bg-orathum-gold/[0.08]'
-                        : 'border-white/15 bg-white/[0.025] hover:border-orathum-gold/35 hover:bg-white/[0.05]'
+                        ? 'border-orathum-copper/70 bg-orathum-copper/5'
+                        : 'border-orathum-stone/25 bg-orathum-ivory/25 hover:border-orathum-copper/35 hover:bg-orathum-ivory/40'
                     }`}
                   >
-                    <span className="flex h-14 w-14 items-center justify-center rounded-full border border-orathum-gold/20 bg-orathum-gold/[0.06] text-orathum-gold">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full border border-orathum-mineral/50 bg-orathum-ivory/70 text-orathum-copper-deep">
                       <UploadCloud className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
                     </span>
-                    <span className="mt-5 text-balance font-display text-2xl font-medium text-orathum-ivory sm:text-[1.7rem]">
+                    <span className="mt-5 text-balance font-display text-2xl font-medium text-orathum-graphite sm:text-[1.7rem]">
                       {dragActive ? 'Suelta la imagen aquí' : 'Arrastra tu foto o elígela desde tu dispositivo'}
                     </span>
-                    <span id="photo-help" className="mt-2 max-w-xs text-sm leading-6 text-orathum-ivory/65">
+                    <span id="photo-help" className="mt-2 max-w-xs text-sm leading-6 text-orathum-graphite/65">
                       Una foto clara de tu palma, con buena luz. JPG, PNG o WEBP, hasta 5 MB.
                     </span>
-                    <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-orathum-ivory/85">
+                    <span className="mt-6 inline-flex items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-orathum-graphite/85">
                       <ImagePlus className="h-4 w-4" aria-hidden="true" />
                       Elegir imagen
                     </span>
@@ -609,7 +604,7 @@ export function ExperiencePage() {
                 <p
                   id="photo-error"
                   role="alert"
-                  className="mt-4 flex items-start gap-2 rounded-xl border border-orathum-burgundy/60 bg-orathum-burgundy/25 px-4 py-3 text-sm leading-6 text-orathum-ivory"
+                  className="mt-4 flex items-start gap-2 rounded-xl border border-orathum-burgundy/60 bg-orathum-burgundy/20 px-4 py-3 text-sm leading-6 text-orathum-graphite"
                 >
                   <AlertCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{validationError}</span>
@@ -619,7 +614,7 @@ export function ExperiencePage() {
               {submitError && (
                 <p
                   role="alert"
-                  className="mt-4 flex items-start gap-2 rounded-xl border border-orathum-burgundy/60 bg-orathum-burgundy/25 px-4 py-3 text-sm leading-6 text-orathum-ivory"
+                  className="mt-4 flex items-start gap-2 rounded-xl border border-orathum-burgundy/60 bg-orathum-burgundy/20 px-4 py-3 text-sm leading-6 text-orathum-graphite"
                 >
                   <AlertCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{submitError}</span>
@@ -629,14 +624,14 @@ export function ExperiencePage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="group mt-6 inline-flex w-full items-center justify-center gap-3 rounded-full bg-orathum-gold px-6 py-4 text-sm font-semibold tracking-wide text-orathum-deep shadow-[0_0_45px_-14px_rgba(185,154,98,0.55)] transition duration-300 hover:bg-orathum-ivory disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold focus-visible:ring-offset-4 focus-visible:ring-offset-orathum-deep"
+                className="group mt-6 inline-flex w-full items-center justify-center gap-3 rounded-sm bg-orathum-copper-deep px-6 py-4 text-sm font-semibold tracking-wide text-orathum-ivory shadow-paper transition-colors hover:bg-orathum-plum disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
               >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 Revelar mi primer mensaje
               </button>
 
-              <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs leading-5 text-orathum-ivory/55">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-orathum-gold/60" aria-hidden="true" />
+              <p className="mt-4 flex items-center justify-center gap-2 text-center text-xs leading-5 text-orathum-graphite/60">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-orathum-copper-deep/60" aria-hidden="true" />
                 {isTextExperience
                   ? 'Primero verás una frase gratis. La lectura completa es opcional.'
                   : file

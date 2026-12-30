@@ -23,8 +23,8 @@ export default defineConfig({
         name: 'ORATHUM',
         short_name: 'ORATHUM',
         description: 'Cada señal guarda una historia. Lecturas simbólicas personalizadas con IA.',
-        theme_color: '#090F13',
-        background_color: '#090F13',
+        theme_color: '#E8E0D0',
+        background_color: '#E8E0D0',
         display: 'standalone',
         orientation: 'portrait',
         lang: 'es',
@@ -45,7 +45,8 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webp,avif}']
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webp,avif}'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       }
     })
   ],

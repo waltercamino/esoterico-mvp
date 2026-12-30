@@ -4,26 +4,26 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     scroll-behavior: smooth;
   }
 
   body {
-    @apply min-h-screen bg-orathum-deep font-sans text-orathum-ivory antialiased;
+    @apply min-h-screen bg-orathum-ivory font-sans text-orathum-graphite antialiased;
     margin: 0;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.03'/%3E%3C/svg%3E");
   }
 
   ::selection {
-    background-color: rgba(185, 154, 98, 0.35);
-    color: #E9E0CD;
+    background-color: rgba(133, 87, 57, 0.28);
+    color: #242728;
   }
 
   :focus-visible {
-    outline: 2px solid rgba(185, 154, 98, 0.9);
+    outline: 2px solid #855739;
     outline-offset: 3px;
   }
 }
@@ -37,26 +37,9 @@
     text-wrap: pretty;
   }
 
-  .text-shadow-soft {
-    text-shadow:
-      0 2px 22px rgba(0, 0, 0, 0.65),
-      0 1px 3px rgba(0, 0, 0, 0.5);
-  }
-
   .bg-grain {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.55'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.55'/%3E%3C/svg%3E");
     background-size: 180px 180px;
-  }
-
-  .bg-star-field {
-    background-image:
-      radial-gradient(1px 1px at 22% 28%, rgba(233, 224, 205, 0.78) 50%, transparent 51%),
-      radial-gradient(1px 1px at 68% 18%, rgba(233, 224, 205, 0.52) 50%, transparent 51%),
-      radial-gradient(1.5px 1.5px at 42% 72%, rgba(185, 154, 98, 0.58) 50%, transparent 51%),
-      radial-gradient(1px 1px at 86% 64%, rgba(233, 224, 205, 0.62) 50%, transparent 51%),
-      radial-gradient(1px 1px at 12% 84%, rgba(233, 224, 205, 0.42) 50%, transparent 51%);
-    background-repeat: repeat;
-    background-size: 300px 300px, 420px 420px, 360px 360px, 480px 480px, 380px 380px;
   }
 }
 

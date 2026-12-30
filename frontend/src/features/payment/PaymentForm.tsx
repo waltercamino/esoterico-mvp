@@ -73,10 +73,10 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
     <motion.form
       variants={fadeUp}
       onSubmit={handleSubmit}
-      className="rounded-[2rem] border border-orathum-gold/15 bg-orathum-night/75 p-6 backdrop-blur-xl sm:p-8"
+      className="rounded-xl border border-orathum-copper/20 bg-orathum-plum/95 p-6 backdrop-blur-xl sm:p-8"
     >
       <div className="mb-6 flex items-center gap-3">
-        <CreditCard className="h-6 w-6 text-orathum-gold/80" aria-hidden="true" />
+        <CreditCard className="h-6 w-6 text-orathum-ivory" aria-hidden="true" />
         <h2 className="font-display text-2xl font-medium text-orathum-ivory">Datos de pago</h2>
       </div>
 
@@ -84,7 +84,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
         <div>
           <label
             htmlFor="mp-card-number"
-            className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/65"
+            className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/70"
           >
             Número de tarjeta
           </label>
@@ -96,7 +96,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
             required
             value={formData.cardNumber}
             onChange={(e) => setFormData({ ...formData, cardNumber: e.target.value })}
-            className="mt-1 w-full rounded-xl border border-orathum-gold/15 bg-orathum-forest/40 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/35 focus:border-orathum-gold/50 focus:outline-none focus:ring-2 focus:ring-orathum-gold/25"
+            className="mt-1 w-full rounded-xl border border-orathum-copper/20 bg-orathum-ivory/10 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/40 focus:border-orathum-copper-light focus:ring-2 focus:ring-orathum-copper-light/30"
             placeholder="0000 0000 0000 0000"
           />
         </div>
@@ -105,7 +105,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
           <div>
             <label
               htmlFor="mp-exp-month"
-              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/65"
+              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/70"
             >
               Vencimiento
             </label>
@@ -119,7 +119,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
                 maxLength={2}
                 value={formData.expirationMonth}
                 onChange={(e) => setFormData({ ...formData, expirationMonth: e.target.value })}
-                className="w-full rounded-xl border border-orathum-gold/15 bg-orathum-forest/40 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/35 focus:border-orathum-gold/50 focus:outline-none focus:ring-2 focus:ring-orathum-gold/25"
+                className="w-full rounded-xl border border-orathum-copper/20 bg-orathum-ivory/10 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/40 focus:border-orathum-copper-light focus:ring-2 focus:ring-orathum-copper-light/30"
                 placeholder="MM"
               />
               <input
@@ -131,7 +131,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
                 maxLength={4}
                 value={formData.expirationYear}
                 onChange={(e) => setFormData({ ...formData, expirationYear: e.target.value })}
-                className="w-full rounded-xl border border-orathum-gold/15 bg-orathum-forest/40 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/35 focus:border-orathum-gold/50 focus:outline-none focus:ring-2 focus:ring-orathum-gold/25"
+                className="w-full rounded-xl border border-orathum-copper/20 bg-orathum-ivory/10 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/40 focus:border-orathum-copper-light focus:ring-2 focus:ring-orathum-copper-light/30"
                 placeholder="AA"
               />
             </div>
@@ -140,7 +140,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
           <div>
             <label
               htmlFor="mp-cvv"
-              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/65"
+              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/70"
             >
               CVV
             </label>
@@ -153,7 +153,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
               maxLength={4}
               value={formData.securityCode}
               onChange={(e) => setFormData({ ...formData, securityCode: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-orathum-gold/15 bg-orathum-forest/40 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/35 focus:border-orathum-gold/50 focus:outline-none focus:ring-2 focus:ring-orathum-gold/25"
+              className="mt-1 w-full rounded-xl border border-orathum-copper/20 bg-orathum-ivory/10 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/40 focus:border-orathum-copper-light focus:ring-2 focus:ring-orathum-copper-light/30"
               placeholder="CVV"
             />
           </div>
@@ -162,7 +162,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
         <div>
           <label
             htmlFor="mp-cardholder"
-            className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/65"
+            className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/70"
           >
             Nombre del titular
           </label>
@@ -173,7 +173,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
             required
             value={formData.cardholderName}
             onChange={(e) => setFormData({ ...formData, cardholderName: e.target.value })}
-            className="mt-1 w-full rounded-xl border border-orathum-gold/15 bg-orathum-forest/40 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/35 focus:border-orathum-gold/50 focus:outline-none focus:ring-2 focus:ring-orathum-gold/25"
+            className="mt-1 w-full rounded-xl border border-orathum-copper/20 bg-orathum-ivory/10 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/40 focus:border-orathum-copper-light focus:ring-2 focus:ring-orathum-copper-light/30"
             placeholder="Como figura en la tarjeta"
           />
         </div>
@@ -182,7 +182,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
           <div>
             <label
               htmlFor="mp-id-type"
-              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/65"
+              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/70"
             >
               Tipo de documento
             </label>
@@ -192,7 +192,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
               required
               value={formData.identificationType}
               onChange={(e) => setFormData({ ...formData, identificationType: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-orathum-gold/15 bg-orathum-forest/40 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/35 focus:border-orathum-gold/50 focus:outline-none focus:ring-2 focus:ring-orathum-gold/25"
+              className="mt-1 w-full rounded-xl border border-orathum-copper/20 bg-orathum-ivory/10 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/40 focus:border-orathum-copper-light focus:ring-2 focus:ring-orathum-copper-light/30"
               placeholder="DNI"
             />
           </div>
@@ -200,7 +200,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
           <div>
             <label
               htmlFor="mp-id-number"
-              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/65"
+              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/70"
             >
               Número de documento
             </label>
@@ -211,17 +211,17 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
               required
               value={formData.identificationNumber}
               onChange={(e) => setFormData({ ...formData, identificationNumber: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-orathum-gold/15 bg-orathum-forest/40 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/35 focus:border-orathum-gold/50 focus:outline-none focus:ring-2 focus:ring-orathum-gold/25"
+              className="mt-1 w-full rounded-xl border border-orathum-copper/20 bg-orathum-ivory/10 px-4 py-3 text-orathum-ivory placeholder:text-orathum-ivory/40 focus:border-orathum-copper-light focus:ring-2 focus:ring-orathum-copper-light/30"
               placeholder="Sin puntos"
             />
           </div>
         </div>
       </div>
 
-      <div className="mt-6 flex flex-col gap-4 border-t border-orathum-gold/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-6 flex flex-col gap-4 border-t border-orathum-copper/20 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs uppercase tracking-[0.16em] text-orathum-ivory/60">Total a pagar</p>
-          <p className="mt-1 font-display text-3xl text-orathum-gold">
+          <p className="mt-1 font-display text-3xl text-orathum-copper-light">
             {new Intl.NumberFormat('es-AR', {
               style: 'currency',
               currency: currency.toUpperCase(),
@@ -233,7 +233,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
         <button
           type="submit"
           disabled={isProcessing}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-orathum-gold px-6 py-3 text-sm font-semibold text-orathum-deep shadow-glow-gold transition hover:bg-orathum-ivory disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold focus-visible:ring-offset-4 focus-visible:ring-offset-orathum-deep"
+          className="inline-flex items-center justify-center gap-2 rounded-sm bg-orathum-copper-light px-6 py-3 text-sm font-semibold text-orathum-plum shadow-paper transition-colors hover:bg-orathum-ivory disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-light focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
         >
           {isProcessing ? (
             <>
@@ -250,7 +250,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-xl border border-orathum-burgundy/70 bg-orathum-burgundy/25 px-4 py-3 text-sm text-orathum-ivory">
+        <p role="alert" className="mt-4 rounded-xl border border-orathum-burgundy/60 bg-orathum-burgundy/25 px-4 py-3 text-sm text-orathum-ivory">
           {error}
         </p>
       )}

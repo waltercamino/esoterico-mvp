@@ -90,7 +90,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: EXIT_DURATION_MS / 1000 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-orathum-deep/80 px-4 backdrop-blur-md"
           onClick={handleClose}
         >
           <motion.div
@@ -98,7 +98,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="relative overflow-hidden rounded-full border border-orathum-gold/20 bg-orathum-deep shadow-[0_0_100px_rgba(185,154,98,0.18)]"
+            className="relative overflow-hidden rounded-full border border-orathum-copper/20 bg-orathum-deep shadow-[0_0_100px_rgba(185,154,98,0.18)]"
             style={{
               width: 'min(80vh, 80vw)',
               height: 'min(80vh, 80vw)',
@@ -110,7 +110,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
             <button
               type="button"
               onClick={handleClose}
-              className="absolute right-[16%] top-[16%] z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-orathum-ivory/75 transition-colors hover:bg-white/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-deep"
+              className="absolute right-[16%] top-[16%] z-10 flex h-10 w-10 items-center justify-center rounded-sm border border-orathum-ivory/20 bg-orathum-plum/20 text-orathum-ivory/75 transition-colors hover:bg-orathum-plum/40 hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
               aria-label="Cerrar introducción"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -121,7 +121,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
                 <button
                   type="button"
                   onClick={handleUnmute}
-                  className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-2 text-xs font-medium text-orathum-ivory shadow-lg backdrop-blur transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-gold focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-deep"
+                  className="inline-flex items-center gap-2 rounded-sm border border-orathum-ivory/20 bg-orathum-ivory/10 px-3 py-2 text-xs font-medium text-orathum-ivory shadow-lg backdrop-blur transition-colors hover:bg-orathum-ivory/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
                   aria-label="Activar sonido de la introducción"
                 >
                   <VolumeX className="h-4 w-4" aria-hidden="true" />
