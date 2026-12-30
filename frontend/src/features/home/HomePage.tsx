@@ -173,10 +173,10 @@ export function HomePage() {
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 top-1/2 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-orathum-copper-light/10 blur-[110px]"
             />
-            <div className="relative overflow-hidden rounded-[2.75rem] border border-orathum-copper/20 bg-orathum-plum p-2.5 shadow-paper">
+            <div className="relative overflow-hidden vitrine-arch border border-orathum-copper/20 bg-orathum-plum p-2.5 shadow-paper">
               <GuardianPresence
                 variant="hero"
-                className="block aspect-[4/5] w-full rounded-[2.1rem] object-cover object-top"
+                className="block aspect-[4/5] w-full vitrine-arch object-cover object-top"
               />
             </div>
             <figcaption className="mt-5 text-center">
