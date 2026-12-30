@@ -134,8 +134,8 @@ def test_detect_palm_lines_returns_error_for_malformed_json(monkeypatch):
 
 
 def test_low_confidence_line_is_not_visible():
-    assert vision.is_line_visible(_line(True, 0.59)) is False
-    assert vision.is_line_visible(_line(True, 0.6)) is True
+    assert vision.is_line_visible(_line(True, 0.39)) is False
+    assert vision.is_line_visible(_line(True, 0.4)) is True
     assert vision.is_line_visible(_line(False, 0.99)) is False
 
 

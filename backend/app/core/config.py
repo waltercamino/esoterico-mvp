@@ -33,19 +33,29 @@ class Settings(BaseSettings):
     APPLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/apple/callback"
 
     # AI
-    AI_PROVIDER: str = "anthropic"
-    AI_PROVIDER_PRIORITY: str = "gemini,anthropic,openrouter"
+    AI_PROVIDER: str = "gemini"
+    AI_PROVIDER_PRIORITY: str = "gemini,groq,openrouter,huggingface"
     AI_PROVIDER_TIMEOUT_SECONDS: float = 30.0
-    ANTHROPIC_API_KEY: str | None = None
-    ANTHROPIC_MODEL: str = "claude-3-5-haiku-20241022"
-    ANTHROPIC_BASE_URL: str | None = None
+
+    # Groq (redacción rápida y gratis, 30 RPM)
+    GROQ_API_KEY: str | None = None
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+
+    # Gemini (principal para visión + redacción)
     GEMINI_API_KEY: str | None = None
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+
+    # OpenRouter (respaldo con modelos :free)
     OPENROUTER_API_KEY: str | None = None
-    OPENROUTER_MODEL: str = "google/gemini-2.5-flash-lite"
+    OPENROUTER_MODEL: str = "nvidia/nemotron-3.5-super-vl:free"
     OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
     OPENROUTER_SITE_URL: str = "http://localhost:5173"
     OPENROUTER_APP_NAME: str = "ORATHUM"
+
+    # Hugging Face (respaldo para visión)
+    HUGGINGFACE_API_KEY: str | None = None
+    HUGGINGFACE_MODEL: str = "Qwen/Qwen3-VL-8B-Instruct"
+
     AI_HEALTH_TTL_SECONDS: int = 300
     AI_HEALTH_MONITOR_INTERVAL_SECONDS: int = 120
 

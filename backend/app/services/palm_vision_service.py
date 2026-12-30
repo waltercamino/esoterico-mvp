@@ -12,7 +12,7 @@ LINE_LABELS = {
     "life": "Línea de la vida",
 }
 ALLOWED_HAND_SHAPES = {"tierra", "aire", "fuego", "agua", "indeterminada"}
-MIN_LINE_CONFIDENCE = 0.6
+MIN_LINE_CONFIDENCE = 0.4
 MAX_POINTS = 80
 
 FALLBACK_FIELDS = {
@@ -40,11 +40,11 @@ Devuelve SOLO un objeto JSON, sin markdown ni texto adicional, con esta forma ex
 }
 Reglas:
 - Las coordenadas son relativas a la imagen completa: x=0 es el borde izquierdo, x=1 el derecho; y=0 el borde superior, y=1 el inferior.
-- Ordena los puntos a lo largo de cada pliegue, de un extremo al otro, con al menos 2 puntos si la línea es visible.
+- Ordena los puntos a lo largo de cada pliegue, de un extremo al otro, con al menos 3 puntos si la línea es visible.
 - La línea del corazón es el pliegue superior transversal bajo los dedos; la de la cabeza es el pliegue medio; la de la vida rodea la base del pulgar y desciende hacia la muñeca.
-- Si una línea no se ve con claridad, marca detected=false, confidence baja, points=[] y explica brevemente en note.
-- No inventes trazos, no completes líneas tapadas y no describas personalidad, destino ni salud.
-- Si la palma no es visible, todas las líneas deben ir con detected=false y palm_visible=false.
+- Las líneas de la palma son pliegues tenues de piel, NO trazos oscuros. Estima siempre su recorrido con 4-6 puntos aproximados aunque sean tenues.
+- Usa detected:false SOLO si la palma no aparece en la foto o está completamente tapada. Si el pliegue es apenas visible, marca detected:true con la confianza que corresponda.
+- No inventes trazos en zonas donde no hay piel visible. No describas personalidad, destino ni salud.
 - Responde en español y usa exactamente las claves indicadas."""
 
 _NEGATION_PATTERN = re.compile(
@@ -168,6 +168,7 @@ def _normalize_visual_analysis(parsed: dict) -> dict:
         note_raw = line_raw.get("note", "")
         note = note_raw.strip()[:200] if isinstance(note_raw, str) else ""
 
+        # Permitimos dibujar con confianza >= 0.4 si hay puntos
         if not detected or len(points) < 2:
             detected = False
             points = []

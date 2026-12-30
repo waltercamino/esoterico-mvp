@@ -39,7 +39,13 @@ GEMINI_OUTPUT_COST_PER_MILLION = 0.30
 OPENROUTER_INPUT_COST_PER_MILLION = 0.10
 OPENROUTER_OUTPUT_COST_PER_MILLION = 0.40
 
-KNOWN_PROVIDERS = ("gemini", "anthropic", "openrouter")
+# Groq y Hugging Face son gratis en sus tiers actuales
+GROQ_INPUT_COST_PER_MILLION = 0.0
+GROQ_OUTPUT_COST_PER_MILLION = 0.0
+HUGGINGFACE_INPUT_COST_PER_MILLION = 0.0
+HUGGINGFACE_OUTPUT_COST_PER_MILLION = 0.0
+
+KNOWN_PROVIDERS = ("gemini", "anthropic", "openrouter", "groq", "huggingface")
 
 MEDIA_TYPES = {
     ".jpg": "image/jpeg",
@@ -486,6 +492,244 @@ class OpenRouterService(AIService):
         return await self._chat(messages)
 
 
+class GroqService(AIService):
+    """Adaptador compatible con la API OpenAI de Groq (texto e imagen)."""
+
+    GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        base_url: str | None = None,
+        max_tokens: int = 1024,
+    ):
+        self.api_key = api_key if api_key is not None else settings.GROQ_API_KEY
+        if not self.api_key:
+            raise AIConfigurationError("GROQ_API_KEY is not configured")
+        self.model = model or settings.GROQ_MODEL
+        self.base_url = (base_url or self.GROQ_BASE_URL).rstrip("/")
+        self.max_tokens = max_tokens
+
+    def _headers(self) -> dict:
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+
+    async def _chat(self, messages: list[dict]) -> dict:
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "max_tokens": self.max_tokens,
+            "temperature": 0.7,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=settings.AI_PROVIDER_TIMEOUT_SECONDS) as client:
+                response = await client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=self._headers(),
+                    json=payload,
+                )
+        except httpx.HTTPError as exc:
+            raise AIServiceError(f"Groq request failed: {exc}") from exc
+
+        if response.status_code >= 400:
+            raise AIServiceError(
+                f"Groq request failed ({response.status_code}): {response.text[:300]}"
+            )
+
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise AIServiceError("Groq returned invalid JSON") from exc
+
+        choices = data.get("choices") if isinstance(data, dict) else None
+        if not choices:
+            raise AIServiceError("Groq returned no choices")
+
+        message = choices[0].get("message") or {}
+        raw_text = message.get("content")
+        if isinstance(raw_text, list):
+            raw_text = "".join(
+                str(part.get("text", "")) for part in raw_text if isinstance(part, dict)
+            )
+        if not isinstance(raw_text, str) or not raw_text.strip():
+            raise AIServiceError("Groq returned an empty response")
+
+        content = parse_ai_json(raw_text)
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        input_tokens = int(usage.get("prompt_tokens", 0) or 0)
+        output_tokens = int(usage.get("completion_tokens", 0) or 0)
+
+        return {
+            "content": content,
+            "ai_cost": estimate_cost(
+                input_tokens,
+                output_tokens,
+                GROQ_INPUT_COST_PER_MILLION,
+                GROQ_OUTPUT_COST_PER_MILLION,
+            ),
+            "usage": {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+            },
+            "provider": "groq",
+            "model": self.model,
+        }
+
+    async def interpret_image(self, image_path: str, prompt: str, experience_slug: str) -> dict:
+        path, media_type = _resolve_image(image_path)
+        encoded_image = base64.standard_b64encode(path.read_bytes()).decode("ascii")
+        user_text = f"Experiencia: {experience_slug}. {prompt or 'Interpreta simbólicamente la imagen.'}"
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": user_text},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:{media_type};base64,{encoded_image}"},
+                    },
+                ],
+            },
+        ]
+        return await self._chat(messages)
+
+    async def interpret_text(
+        self,
+        prompt: str,
+        experience_slug: str,
+        system_prompt: str = TEXT_SYSTEM_PROMPT,
+    ) -> dict:
+        user_text = f"Experiencia: {experience_slug}. {prompt}"
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_text},
+        ]
+        return await self._chat(messages)
+
+
+class HuggingFaceService(AIService):
+    """Adaptador compatible con la API OpenAI de Hugging Face Inference (texto e imagen)."""
+
+    HUGGINGFACE_BASE_URL = "https://router.huggingface.co/v1"
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+        base_url: str | None = None,
+        max_tokens: int = 1024,
+    ):
+        self.api_key = api_key if api_key is not None else settings.HUGGINGFACE_API_KEY
+        if not self.api_key:
+            raise AIConfigurationError("HUGGINGFACE_API_KEY is not configured")
+        self.model = model or settings.HUGGINGFACE_MODEL
+        self.base_url = (base_url or self.HUGGINGFACE_BASE_URL).rstrip("/")
+        self.max_tokens = max_tokens
+
+    def _headers(self) -> dict:
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+
+    async def _chat(self, messages: list[dict]) -> dict:
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "max_tokens": self.max_tokens,
+            "temperature": 0.7,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=settings.AI_PROVIDER_TIMEOUT_SECONDS) as client:
+                response = await client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=self._headers(),
+                    json=payload,
+                )
+        except httpx.HTTPError as exc:
+            raise AIServiceError(f"Hugging Face request failed: {exc}") from exc
+
+        if response.status_code >= 400:
+            raise AIServiceError(
+                f"Hugging Face request failed ({response.status_code}): {response.text[:300]}"
+            )
+
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise AIServiceError("Hugging Face returned invalid JSON") from exc
+
+        choices = data.get("choices") if isinstance(data, dict) else None
+        if not choices:
+            raise AIServiceError("Hugging Face returned no choices")
+
+        message = choices[0].get("message") or {}
+        raw_text = message.get("content")
+        if isinstance(raw_text, list):
+            raw_text = "".join(
+                str(part.get("text", "")) for part in raw_text if isinstance(part, dict)
+            )
+        if not isinstance(raw_text, str) or not raw_text.strip():
+            raise AIServiceError("Hugging Face returned an empty response")
+
+        content = parse_ai_json(raw_text)
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        input_tokens = int(usage.get("prompt_tokens", 0) or 0)
+        output_tokens = int(usage.get("completion_tokens", 0) or 0)
+
+        return {
+            "content": content,
+            "ai_cost": estimate_cost(
+                input_tokens,
+                output_tokens,
+                HUGGINGFACE_INPUT_COST_PER_MILLION,
+                HUGGINGFACE_OUTPUT_COST_PER_MILLION,
+            ),
+            "usage": {
+                "input_tokens": input_tokens,
+                "output_tokens": output_tokens,
+            },
+            "provider": "huggingface",
+            "model": self.model,
+        }
+
+    async def interpret_image(self, image_path: str, prompt: str, experience_slug: str) -> dict:
+        path, media_type = _resolve_image(image_path)
+        encoded_image = base64.standard_b64encode(path.read_bytes()).decode("ascii")
+        user_text = f"Experiencia: {experience_slug}. {prompt or 'Interpreta simbólicamente la imagen.'}"
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": user_text},
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:{media_type};base64,{encoded_image}"},
+                    },
+                ],
+            },
+        ]
+        return await self._chat(messages)
+
+    async def interpret_text(
+        self,
+        prompt: str,
+        experience_slug: str,
+        system_prompt: str = TEXT_SYSTEM_PROMPT,
+    ) -> dict:
+        user_text = f"Experiencia: {experience_slug}. {prompt}"
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_text},
+        ]
+        return await self._chat(messages)
+
+
 def provider_is_configured(provider_name: str) -> bool:
     name = (provider_name or "").strip().lower()
     if name == "gemini":
@@ -494,6 +738,10 @@ def provider_is_configured(provider_name: str) -> bool:
         return bool(settings.ANTHROPIC_API_KEY)
     if name == "openrouter":
         return bool(settings.OPENROUTER_API_KEY)
+    if name == "groq":
+        return bool(settings.GROQ_API_KEY)
+    if name == "huggingface":
+        return bool(settings.HUGGINGFACE_API_KEY)
     return False
 
 
@@ -519,6 +767,10 @@ def build_provider(provider_name: str) -> AIService:
         return AnthropicService()
     if name == "openrouter":
         return OpenRouterService()
+    if name == "groq":
+        return GroqService()
+    if name == "huggingface":
+        return HuggingFaceService()
     raise AIConfigurationError(f"Unsupported AI provider: {provider_name}")
 
 
