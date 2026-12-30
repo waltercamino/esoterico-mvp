@@ -44,6 +44,11 @@
 
   .vitrine-arch {
     border-radius: 50% 50% 1.25rem 1.25rem / 46% 46% 1.25rem 1.25rem;
+    box-shadow:
+      0 0 0 1px rgba(168, 117, 82, 0.35),
+      0 0 0 6px #30232F,
+      0 0 0 7px rgba(196, 154, 115, 0.45),
+      0 28px 60px -34px rgba(48, 35, 47, 0.62);
   }
 }
 
