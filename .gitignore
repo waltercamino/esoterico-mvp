@@ -77,3 +77,9 @@ alembic/versions/__pycache__/
 
 # Uploads
 backend/uploads/
+
+# Fase C.0: prototipo aislado de medicion OpenCV
+tools/palm_analysis_prototype/.venv/
+tools/palm_analysis_prototype/output/
+tools/palm_analysis_prototype/samples/*
+!tools/palm_analysis_prototype/samples/README.md
