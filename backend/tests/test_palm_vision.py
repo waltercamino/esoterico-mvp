@@ -6,6 +6,7 @@ from app.models.experience import Experience
 from app.models.order import Order, OrderStatus
 from app.services import palm_vision_service as vision
 from app.services import storage_service
+from app.services.palm_vision_service import _has_valid_traces
 
 
 def _line(detected: bool, confidence: float, points=None) -> dict:
@@ -90,8 +91,18 @@ class FakeAIService:
     def __init__(self, contents: list[dict]):
         self.contents = contents
         self.prompts: list[str] = []
+        self.text_calls = 0
+        self.image_calls = 0
 
     async def interpret_image(self, image_path: str, prompt: str, experience_slug: str) -> dict:
+        self.image_calls += 1
+        return self._reply(prompt)
+
+    async def interpret_text(self, prompt: str, experience_slug: str, system_prompt: str = "") -> dict:
+        self.text_calls += 1
+        return self._reply(prompt)
+
+    def _reply(self, prompt: str) -> dict:
         index = min(len(self.prompts), len(self.contents) - 1)
         self.prompts.append(prompt)
         return {
@@ -137,6 +148,28 @@ def test_low_confidence_line_is_not_visible():
     assert vision.is_line_visible(_line(True, 0.39)) is False
     assert vision.is_line_visible(_line(True, 0.4)) is True
     assert vision.is_line_visible(_line(False, 0.99)) is False
+
+
+def test_has_valid_traces_rejects_degenerate_points():
+    analysis = {
+        "lines": {
+            "heart": {"detected": True, "confidence": 0.7, "points": [{"x": 0.5, "y": 1.0}, {"x": 0.48, "y": 1.0}]},
+            "head": {"detected": False, "confidence": 0.0, "points": []},
+            "life": {"detected": False, "confidence": 0.0, "points": []},
+        }
+    }
+    assert _has_valid_traces(analysis) is False
+
+
+def test_has_valid_traces_accepts_real_traces():
+    analysis = {
+        "lines": {
+            "heart": {"detected": True, "confidence": 0.7, "points": [{"x": 0.3, "y": 0.4}, {"x": 0.5, "y": 0.42}, {"x": 0.7, "y": 0.41}]},
+            "head": {"detected": False, "confidence": 0.0, "points": []},
+            "life": {"detected": False, "confidence": 0.0, "points": []},
+        }
+    }
+    assert _has_valid_traces(analysis) is True
 
 
 def test_validation_detects_undetected_line_and_fallback_strips_it():
@@ -242,6 +275,8 @@ def test_process_image_persists_visual_analysis_and_passes_evidence(client, db_s
     body = response.json()
     assert body["visual_analysis"] == analysis
     assert body["result"]["frase_impacto"] == "Tu palma guarda un pulso sereno."
+    assert fake_ai.text_calls == 1
+    assert fake_ai.image_calls == 0
     assert "Evidencia del análisis visual" in fake_ai.prompts[0]
     assert "Línea de la cabeza" in fake_ai.prompts[0]
 
@@ -302,6 +337,8 @@ def test_process_image_retries_and_strips_undetected_line(client, db_session, tm
 
     assert response.status_code == 200
     body = response.json()
+    assert fake_ai.text_calls == 2
+    assert fake_ai.image_calls == 0
     assert len(fake_ai.prompts) == 2
     assert "NO se identificaron con seguridad" in fake_ai.prompts[1]
     combined = "\n".join(body["result"].values()).lower()

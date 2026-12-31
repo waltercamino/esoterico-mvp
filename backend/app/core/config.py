@@ -35,7 +35,14 @@ class Settings(BaseSettings):
     # AI
     AI_PROVIDER: str = "gemini"
     AI_PROVIDER_PRIORITY: str = "gemini,groq,openrouter,huggingface"
+    AI_TEXT_PRIORITY: str = "groq,gemini,openrouter"
+    AI_VISION_PRIORITY: str = "gemini-3.5-flash,gemini-3.5-flash-lite,openrouter"
     AI_PROVIDER_TIMEOUT_SECONDS: float = 30.0
+
+    # Modelos específicos para visión
+    GEMINI_VISION_MODEL: str = "gemini-3.5-flash"
+    GEMINI_VISION_FALLBACK: str = "gemini-3.5-flash-lite"
+    OPENROUTER_VISION_MODEL: str = "nvidia/nemotron-3.5-super-vl:free"
 
     # Groq (redacción rápida y gratis, 30 RPM)
     GROQ_API_KEY: str | None = None

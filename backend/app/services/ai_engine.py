@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 import os
 import re
 import time
@@ -12,6 +13,8 @@ from google.api_core.exceptions import GoogleAPIError
 
 from ..core.config import settings
 from .storage_service import resolve_upload_path
+
+logger = logging.getLogger("uvicorn.error")
 
 SYSTEM_PROMPT = (
     "Eres un intérprete simbólico experto. Analiza esta mano. "
@@ -745,13 +748,22 @@ def provider_is_configured(provider_name: str) -> bool:
     return False
 
 
-def configured_ai_priority() -> list[str]:
-    raw = os.environ.get("AI_PROVIDER_PRIORITY") or settings.AI_PROVIDER_PRIORITY or ""
+def configured_ai_priority(task_type: str = "text") -> list[str]:
+    if task_type == "vision":
+        raw = os.environ.get("AI_VISION_PRIORITY") or settings.AI_VISION_PRIORITY or ""
+    else:
+        raw = os.environ.get("AI_TEXT_PRIORITY") or settings.AI_TEXT_PRIORITY or ""
     ordered: list[str] = []
     for item in raw.split(","):
         name = item.strip().lower()
         if name and name not in ordered:
             ordered.append(name)
+    if not ordered:
+        fallback = os.environ.get("AI_PROVIDER_PRIORITY") or settings.AI_PROVIDER_PRIORITY or ""
+        for item in fallback.split(","):
+            name = item.strip().lower()
+            if name and name not in ordered:
+                ordered.append(name)
     if not ordered:
         fallback = (settings.AI_PROVIDER or "gemini").strip().lower()
         if fallback:
@@ -759,40 +771,61 @@ def configured_ai_priority() -> list[str]:
     return ordered
 
 
-def build_provider(provider_name: str) -> AIService:
+def build_provider(provider_name: str, model: str | None = None) -> AIService:
     name = (provider_name or "").strip().lower()
+    if name == "gemini-2.0-flash":
+        return GeminiService(model="gemini-2.0-flash")
+    if name == "gemini-1.5-pro":
+        return GeminiService(model="gemini-1.5-pro")
     if name == "gemini":
-        return GeminiService()
+        return GeminiService(model=model)
+    if name.startswith("gemini-"):
+        return GeminiService(model=name)
     if name == "anthropic":
-        return AnthropicService()
+        return AnthropicService(model=model)
     if name == "openrouter":
-        return OpenRouterService()
+        return OpenRouterService(model=model)
     if name == "groq":
-        return GroqService()
+        return GroqService(model=model)
     if name == "huggingface":
-        return HuggingFaceService()
+        return HuggingFaceService(model=model)
     raise AIConfigurationError(f"Unsupported AI provider: {provider_name}")
 
 
 class AIOrchestrator(AIService):
     """Ejecuta la IA en orden de prioridad y hace failover ante errores."""
 
-    def __init__(self, priority: list[str] | None = None):
+    def __init__(self, priority: list[str] | None = None, task_type: str = "text"):
         self._explicit_priority = priority
+        self.task_type = task_type
 
     def priority(self) -> list[str]:
         if self._explicit_priority is not None:
             return list(self._explicit_priority)
-        return configured_ai_priority()
+        return configured_ai_priority(self.task_type)
+
+    def _provider_model(self, provider_name: str, task_type: str) -> str | None:
+        name = (provider_name or "").strip().lower()
+        if task_type == "vision":
+            if name == "gemini":
+                return settings.GEMINI_VISION_MODEL
+            if name == "openrouter":
+                return settings.OPENROUTER_VISION_MODEL
+        return None
 
     async def _execute(self, method_name: str, **kwargs) -> dict:
         attempts: list[dict] = []
         errors: list[str] = []
+        task_type = "vision" if method_name == "interpret_image" else "text"
+        priority = self._explicit_priority if self._explicit_priority is not None else configured_ai_priority(task_type)
 
-        for provider_name in self.priority():
+        for provider_name in priority:
             started = time.perf_counter()
             try:
-                provider = build_provider(provider_name)
+                provider = build_provider(
+                    provider_name,
+                    model=self._provider_model(provider_name, task_type),
+                )
             except AIConfigurationError as exc:
                 attempts.append(
                     {
@@ -841,6 +874,12 @@ class AIOrchestrator(AIService):
             successful_result = dict(result)
             successful_result["provider"] = provider_name
             successful_result["ai_attempts"] = attempts
+            logger.info(
+                "AI task=%s provider=%s model=%s",
+                method_name,
+                provider_name,
+                successful_result.get("model"),
+            )
             return successful_result
 
         detail = "; ".join(errors) if errors else "No AI provider is configured"
@@ -870,5 +909,5 @@ class AIOrchestrator(AIService):
         )
 
 
-def build_ai_service() -> AIService:
-    return AIOrchestrator()
+def build_ai_service(task_type: str = "text") -> AIService:
+    return AIOrchestrator(task_type=task_type)

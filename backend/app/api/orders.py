@@ -435,8 +435,7 @@ async def process_order(
         prompt = append_user_context(prompt, user_context)
 
         try:
-            ai_result = await ai_service.interpret_image(
-                image_path=str(image_path),
+            ai_result = await ai_service.interpret_text(
                 prompt=prompt,
                 experience_slug=experience.slug,
             )
@@ -460,8 +459,7 @@ async def process_order(
                 )
                 retry_result: dict | None = None
                 try:
-                    retry_result = await ai_service.interpret_image(
-                        image_path=str(image_path),
+                    retry_result = await ai_service.interpret_text(
                         prompt=f"{prompt}\n\n{correction}",
                         experience_slug=experience.slug,
                     )

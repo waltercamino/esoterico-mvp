@@ -3,6 +3,7 @@ import math
 import re
 import unicodedata
 
+from ..core.config import settings
 from . import ai_engine
 
 LINE_KEYS = ("heart", "head", "life")
@@ -45,7 +46,9 @@ Reglas:
 - Las líneas de la palma son pliegues tenues de piel, NO trazos oscuros. Estima siempre su recorrido con 4-6 puntos aproximados aunque sean tenues.
 - Usa detected:false SOLO si la palma no aparece en la foto o está completamente tapada. Si el pliegue es apenas visible, marca detected:true con la confianza que corresponda.
 - No inventes trazos en zonas donde no hay piel visible. No describas personalidad, destino ni salud.
-- Responde en español y usa exactamente las claves indicadas."""
+- Responde en español y usa exactamente las claves indicadas.
+- IMPORTANTE: Los puntos deben formar un trazo real a lo largo del pliegue. No uses puntos todos en la misma posición (ej: todos en y=1.0). Distribuye 4-6 puntos a lo largo del recorrido estimado del pliegue.
+- Si no puedes estimar el recorrido, marca detected:false en lugar de dar puntos degenerados."""
 
 _NEGATION_PATTERN = re.compile(
     r"\b(?:no\s+(?:se\s+)?(?:distingue|aprecia|observa|ve|visualiza|aparece|esta|es\s+visible)"
@@ -202,6 +205,37 @@ def _normalize_visual_analysis(parsed: dict) -> dict:
     }
 
 
+def _has_valid_traces(analysis: dict) -> bool:
+    """Verifica que al menos una línea tenga puntos que formen un trazo real."""
+    if not isinstance(analysis, dict):
+        return False
+    lines = analysis.get("lines", {})
+    if not isinstance(lines, dict):
+        return False
+    for key in LINE_KEYS:
+        line = lines.get(key, {})
+        if not isinstance(line, dict) or not line.get("detected"):
+            continue
+        points = line.get("points", [])
+        if not isinstance(points, list) or len(points) < 3:
+            continue
+        try:
+            total_length = sum(
+                math.hypot(points[i]["x"] - points[i - 1]["x"], points[i]["y"] - points[i - 1]["y"])
+                for i in range(1, len(points))
+            )
+        except (KeyError, TypeError):
+            continue
+        if total_length < 0.05:  # al menos 5% de la imagen
+            continue
+        xs = [point["x"] for point in points]
+        ys = [point["y"] for point in points]
+        if min(ys) >= 0.98 or max(ys) <= 0.02 or min(xs) >= 0.98 or max(xs) <= 0.02:
+            continue
+        return True
+    return False
+
+
 def _analysis_lines(visual_analysis) -> dict | None:
     if not isinstance(visual_analysis, dict) or "error" in visual_analysis:
         return None
@@ -335,8 +369,13 @@ def remove_unverified_line_mentions(reading_content: dict, visual_analysis) -> d
     return cleaned
 
 
-async def _generate_gemini_json(image_bytes: bytes, mime: str) -> str:
-    gemini = ai_engine.GeminiService()
+async def _generate_gemini_json(
+    image_bytes: bytes,
+    mime: str,
+    model_name: str | None = None,
+) -> str:
+    target_model = model_name or settings.GEMINI_VISION_MODEL
+    gemini = ai_engine.GeminiService(model=target_model)
     image_part = ai_engine.genai.protos.Part(
         inline_data=ai_engine.genai.protos.Blob(
             mime_type=mime,
@@ -358,9 +397,32 @@ async def detect_palm_lines(image_bytes: bytes, mime: str) -> dict:
     normalized_mime = (mime or "").strip().lower()
     if not image_bytes or not normalized_mime.startswith("image/"):
         return {"error": "detection_unavailable"}
-    try:
-        raw_text = await _generate_gemini_json(image_bytes, normalized_mime)
-        parsed = _parse_json_object(raw_text)
-        return _normalize_visual_analysis(parsed)
-    except Exception:
-        return {"error": "detection_unavailable"}
+
+    models_to_try: list[str | None] = [None]
+    for fallback in (settings.GEMINI_VISION_FALLBACK or "").split(","):
+        name = fallback.strip()
+        if name and name != settings.GEMINI_VISION_MODEL and name not in models_to_try:
+            models_to_try.append(name)
+
+    attempts: list[str] = []
+    degenerate = False
+    for model_name in models_to_try:
+        try:
+            if model_name is None:
+                raw_text = await _generate_gemini_json(image_bytes, normalized_mime)
+            else:
+                raw_text = await _generate_gemini_json(image_bytes, normalized_mime, model_name)
+            parsed = _parse_json_object(raw_text)
+            result = _normalize_visual_analysis(parsed)
+            if _has_valid_traces(result):
+                result["model_used"] = model_name or settings.GEMINI_VISION_MODEL
+                return result
+            degenerate = True
+            attempts.append(f"{model_name or settings.GEMINI_VISION_MODEL}: puntos degenerados")
+        except Exception as exc:
+            attempts.append(f"{model_name or settings.GEMINI_VISION_MODEL}: {type(exc).__name__}: {str(exc)[:200]}")
+            continue
+
+    if degenerate:
+        return {"error": "detection_unavailable", "reason": "puntos degenerados", "attempts": attempts}
+    return {"error": "detection_unavailable"}
