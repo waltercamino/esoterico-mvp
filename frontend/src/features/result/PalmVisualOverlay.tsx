@@ -1,27 +1,22 @@
 import { orderImageUrl } from '../../shared/lib/orderImage'
+import { PALM_LINE_DESCRIPTIONS } from '../../shared/lib/palmLabels'
 import type { PalmLineAnalysis, PalmLineKey, PalmVisualAnalysis } from '../../shared/types/api'
 
 const LINE_KEYS: PalmLineKey[] = ['heart', 'head', 'life']
 const MIN_CONFIDENCE = 0.4
 
-const LINE_META: Record<
-  PalmLineKey,
-  { label: string; color: string; description: string }
-> = {
+const LINE_META: Record<PalmLineKey, { label: string; color: string }> = {
   heart: {
     label: 'Línea del corazón',
     color: '#C49A73',
-    description: 'Pliegue superior que recorre la palma bajo los dedos.',
   },
   head: {
     label: 'Línea de la cabeza',
     color: '#3D4435',
-    description: 'Pliegue medio que atraviesa el centro de la palma.',
   },
   life: {
     label: 'Línea de la vida',
     color: '#713F4C',
-    description: 'Pliegue curvo que rodea la base del pulgar.',
   },
 }
 
@@ -152,7 +147,7 @@ export function PalmVisualOverlay({ orderId, analysis }: PalmVisualOverlayProps)
                   }`}
                 >
                   {visible
-                    ? visible.note?.trim() || meta.description
+                    ? PALM_LINE_DESCRIPTIONS[key]
                     : 'No identificada con seguridad'}
                 </p>
                 {visible && (

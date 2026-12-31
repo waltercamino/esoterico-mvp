@@ -12,3 +12,7 @@ httpx==0.28.1
 anthropic==0.45.2
 google-generativeai==0.8.6
 mercadopago>=2.3.0
+onnxruntime
+mediapipe
+opencv-python-headless
+Pillow

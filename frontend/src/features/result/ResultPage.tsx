@@ -19,6 +19,8 @@ import { orderImageUrl } from '../../shared/lib/orderImage'
 import { parseReadingResult } from '../../shared/lib/reading'
 import { isValidUuid, loadReadingFromSession, saveReadingToSession } from '../../shared/lib/session'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
+import { useAuth } from '../../shared/ui/AuthController'
+import { GuardianFrame } from '../../shared/ui/GuardianFrame'
 import { LoadingRitual } from '../../shared/ui/LoadingRitual'
 import type { ProcessOrderResponse } from '../../shared/types/api'
 import { PalmVisualOverlay } from './PalmVisualOverlay'
@@ -30,6 +32,7 @@ type ResultState =
 
 export function ResultPage() {
   const { orderId } = useParams<{ orderId: string }>()
+  const { user } = useAuth()
   const validOrderId = isValidUuid(orderId)
 
   const [attempt, setAttempt] = useState(0)
@@ -121,6 +124,11 @@ export function ResultPage() {
   const isImageReading = experienceInfo?.input_type === 'image'
   const visualAnalysis = state.phase === 'ready' ? state.payload.visual_analysis : undefined
   const numerology = state.phase === 'ready' ? state.payload.numerology_results : undefined
+  const inputFullName =
+    state.phase === 'ready' && typeof state.payload.input_data?.full_name === 'string'
+      ? state.payload.input_data.full_name.trim()
+      : ''
+  const recipientName = inputFullName || user?.name?.trim() || ''
   const numerologyChips =
     isTextReading && numerology
       ? [
@@ -280,15 +288,23 @@ export function ResultPage() {
               className="relative overflow-hidden rounded-xl border border-orathum-stone bg-orathum-ivory shadow-paper p-7 text-left sm:p-12 lg:p-14"
             >
               <header className="flex items-start justify-between gap-4 border-b border-orathum-stone pb-6">
-                <div>
+                <div className="min-w-0">
                   <p className="font-display text-2xl font-medium leading-none tracking-[0.14em] text-orathum-graphite">ORATHUM</p>
-                  <p className="mt-2 text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-orathum-copper-deep/60">
+                  <p className="mt-2 break-words text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-orathum-copper-deep/60">
                     {experienceInfo?.name ?? 'Lectura de Manos'}
                   </p>
+                  {recipientName && (
+                    <p className="mt-1.5 break-words text-sm leading-5 text-orathum-graphite/65">
+                      Lectura para {recipientName}
+                    </p>
+                  )}
                 </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orathum-copper/20 bg-orathum-copper/5 text-orathum-copper-deep">
-                  <Sparkles className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                </span>
+                <GuardianFrame
+                  src="/guardian.png"
+                  size="sm"
+                  alt="Guardián de ORATHUM"
+                  className="shrink-0"
+                />
               </header>
 
               <section className="pt-10 text-center">
@@ -298,7 +314,7 @@ export function ResultPage() {
                 <h1
                   ref={headingRef}
                   tabIndex={-1}
-                  className="mt-4 text-balance font-display text-3xl font-medium italic leading-[1.12] text-orathum-graphite outline-none sm:text-4xl lg:text-5xl"
+                  className="mt-4 break-words text-balance font-display text-3xl font-medium italic leading-[1.12] text-orathum-graphite outline-none sm:text-4xl lg:text-5xl"
                 >
                   “{reading.impactPhrase}”
                 </h1>
@@ -347,7 +363,7 @@ export function ResultPage() {
                   >
                     {isTextReading ? 'Lo que los números revelan' : 'Lo que las líneas revelan'}
                   </h2>
-                  <div className="mt-4 space-y-4 text-[1.02rem] leading-8 text-orathum-graphite/80 sm:text-[1.08rem]">
+                  <div className="mt-4 space-y-4 break-words text-[1.02rem] leading-8 text-orathum-graphite/80 sm:text-[1.08rem]">
                     {developmentParagraphs.map((paragraph, index) => (
                       <p key={`${index}-${paragraph.slice(0, 24)}`}>{paragraph}</p>
                     ))}
@@ -369,7 +385,7 @@ export function ResultPage() {
                       Consejo simbólico
                     </h2>
                   </div>
-                  <p className="mt-3 text-balance font-display text-2xl italic leading-snug text-orathum-graphite/80 sm:text-[1.75rem]">
+                  <p className="mt-3 break-words text-balance font-display text-2xl italic leading-snug text-orathum-graphite/80 sm:text-[1.75rem]">
                     {reading.advice}
                   </p>
                 </section>
@@ -388,7 +404,7 @@ export function ResultPage() {
               onClick={handleDownload}
               disabled={isSaving}
               aria-busy={isSaving}
-              className="inline-flex items-center justify-center gap-2.5 rounded-sm bg-orathum-copper-deep px-6 py-4 text-sm font-semibold tracking-wide text-orathum-ivory shadow-paper transition-colors hover:bg-orathum-plum disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2.5 rounded-sm bg-orathum-copper-deep px-6 py-4 text-sm font-semibold tracking-wide text-orathum-ivory shadow-paper transition-colors hover:bg-orathum-plum disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
             >
               {isSaving ? (
                 <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -411,7 +427,7 @@ export function ResultPage() {
             </p>
             <Link
               to="/"
-              className="mt-2 inline-flex items-center gap-2 rounded-sm px-4 py-2 text-sm text-orathum-graphite/65 transition-colors hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+              className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm text-orathum-graphite/65 transition-colors hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Volver al inicio
@@ -450,7 +466,7 @@ export function ResultPage() {
               <button
                 type="button"
                 onClick={() => setAttempt((value) => value + 1)}
-                className="inline-flex items-center gap-2 rounded-sm bg-orathum-copper-deep px-5 py-3 text-sm font-semibold text-orathum-ivory transition-colors hover:bg-orathum-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-orathum-copper-deep px-5 py-3 text-sm font-semibold text-orathum-ivory transition-colors hover:bg-orathum-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Intentar nuevamente
@@ -459,7 +475,7 @@ export function ResultPage() {
             {state.locked && validOrderId && orderId && (
               <Link
                 to={`/teaser/${orderId}`}
-                className="inline-flex items-center gap-2 rounded-sm bg-orathum-copper-deep px-5 py-3 text-sm font-semibold text-orathum-ivory transition-colors hover:bg-orathum-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-orathum-copper-deep px-5 py-3 text-sm font-semibold text-orathum-ivory transition-colors hover:bg-orathum-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
               >
                 <LockKeyhole className="h-4 w-4" aria-hidden="true" />
                 Revisar el pago
@@ -467,7 +483,7 @@ export function ResultPage() {
             )}
             <Link
               to="/"
-              className="inline-flex items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-5 py-3 text-sm font-medium text-orathum-graphite/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-5 py-3 text-sm font-medium text-orathum-graphite/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Volver al inicio

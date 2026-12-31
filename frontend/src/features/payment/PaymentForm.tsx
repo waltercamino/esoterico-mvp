@@ -101,7 +101,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="mp-exp-month"
@@ -178,7 +178,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="mp-id-type"
@@ -233,7 +233,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
         <button
           type="submit"
           disabled={isProcessing}
-          className="inline-flex items-center justify-center gap-2 rounded-sm bg-orathum-copper-light px-6 py-3 text-sm font-semibold text-orathum-plum shadow-paper transition-colors hover:bg-orathum-ivory disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-light focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-orathum-copper-light px-6 py-3 text-sm font-semibold text-orathum-plum shadow-paper transition-colors hover:bg-orathum-ivory disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-light focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum sm:w-auto"
         >
           {isProcessing ? (
             <>

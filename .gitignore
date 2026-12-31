@@ -63,6 +63,7 @@ $RECYCLE.BIN/
 # Project temporaries
 *.tmp
 *.temp
+output/
 
 # Database
 *.db
@@ -83,3 +84,14 @@ tools/palm_analysis_prototype/.venv/
 tools/palm_analysis_prototype/output/
 tools/palm_analysis_prototype/samples/*
 !tools/palm_analysis_prototype/samples/README.md
+
+# Fase C.4: evaluación aislada de Palm Line Reader
+tools/palm_line_reader_eval/vendor/
+tools/palm_line_reader_eval/.venv/
+tools/palm_line_reader_eval/output/
+tools/palm_line_reader_eval/samples/*
+!tools/palm_line_reader_eval/samples/README.md
+tools/palm_line_reader_eval/__pycache__/
+
+# Fase C.5: modelos locales de segmentacion de palma (binarios, fuera de git)
+backend/models/palm/

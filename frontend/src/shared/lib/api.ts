@@ -1,25 +1,39 @@
-export const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
+// Si VITE_API_URL está vacío se usan rutas relativas (/api/v1/...) y en desarrollo
+// Vite las reenvía al backend mediante el proxy del servidor.
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
 
 export class ApiError extends Error {
   readonly status: number
   readonly detail: string
+  readonly rawDetail: unknown
 
-  constructor(status: number, detail: string) {
+  constructor(status: number, detail: string, rawDetail: unknown = null) {
     super(detail)
     this.name = 'ApiError'
     this.status = status
     this.detail = detail
+    this.rawDetail = rawDetail
   }
 }
 
-function extractErrorDetail(payload: unknown, fallback: string): string {
+function extractRawDetail(payload: unknown): unknown {
   if (typeof payload !== 'object' || payload === null || !('detail' in payload)) {
-    return fallback
+    return null
   }
+  return (payload as { detail?: unknown }).detail
+}
 
-  const detail = (payload as { detail?: unknown }).detail
+function extractErrorDetail(payload: unknown, fallback: string): string {
+  const detail = extractRawDetail(payload)
   if (typeof detail === 'string') {
     return detail
+  }
+
+  if (typeof detail === 'object' && detail !== null && 'message' in detail) {
+    const message = (detail as { message?: unknown }).message
+    if (typeof message === 'string' && message.trim()) {
+      return message
+    }
   }
 
   if (Array.isArray(detail)) {
@@ -67,7 +81,8 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {})
     }
     throw new ApiError(
       response.status,
-      extractErrorDetail(payload, `No pudimos completar la solicitud (${response.status}).`)
+      extractErrorDetail(payload, `No pudimos completar la solicitud (${response.status}).`),
+      extractRawDetail(payload)
     )
   }
 

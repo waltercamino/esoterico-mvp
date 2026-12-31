@@ -369,6 +369,79 @@ def remove_unverified_line_mentions(reading_content: dict, visual_analysis) -> d
     return cleaned
 
 
+def compute_quality_score(visual_analysis) -> dict:
+    """Calcula un score 0-100 y un nivel (ok|warn|reject) para la foto de palma."""
+    if not isinstance(visual_analysis, dict) or "error" in visual_analysis:
+        return {"score": 0, "level": "reject", "reasons": ["analisis_no_disponible"]}
+
+    quality = visual_analysis.get("quality")
+    if not isinstance(quality, dict):
+        return {"score": 0, "level": "reject", "reasons": ["analisis_no_disponible"]}
+
+    def _unit(value) -> float | None:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        number = float(value)
+        if not math.isfinite(number):
+            return None
+        return max(0.0, min(1.0, number))
+
+    sharpness = _unit(quality.get("sharpness"))
+    lighting = _unit(quality.get("lighting"))
+    if sharpness is None or lighting is None:
+        return {"score": 0, "level": "reject", "reasons": ["analisis_no_disponible"]}
+
+    reasons: list[str] = []
+    score = 0
+
+    # 1) Mano visible (15 pts)
+    if quality.get("palm_visible") is True:
+        score += 15
+    else:
+        reasons.append("mano_no_detectada")
+
+    # 2) Nitidez (10 pts, umbral bajo para fotos de celular)
+    sharpness_points = round(10 * min(sharpness / 0.05, 1))
+    score += sharpness_points
+    if sharpness_points < 5:
+        reasons.append("foto_borrosa_o_lejana")
+
+    # 3) Iluminación (10 pts, rango amplio)
+    lighting_points = round(10 * max(0.0, 1 - abs(lighting - 0.5) / 0.6))
+    score += lighting_points
+    if lighting_points < 4:
+        reasons.append("iluminacion_extrema")
+
+    # 4) Líneas detectadas (65 pts, factor dominante)
+    lines = visual_analysis.get("lines")
+    lines = lines if isinstance(lines, dict) else {}
+    confidences: list[float] = []
+    for key in LINE_KEYS:
+        line = lines.get(key)
+        if not isinstance(line, dict) or line.get("detected") is not True:
+            continue
+        confidence = line.get("confidence")
+        if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+            confidence = 0.0
+        confidences.append(max(0.0, min(1.0, float(confidence))))
+
+    line_count = len(confidences)
+    mean_confidence = sum(confidences) / line_count if line_count else 0.0
+    score += round(65 * mean_confidence * (line_count / len(LINE_KEYS)))
+    if line_count < len(LINE_KEYS):
+        reasons.append(f"lineas_incompletas_{line_count}de{len(LINE_KEYS)}")
+
+    score = max(0, min(100, int(score)))
+    if score >= settings.PALM_QUALITY_OK_THRESHOLD:
+        level = "ok"
+    elif score >= settings.PALM_QUALITY_WARN_THRESHOLD:
+        level = "warn"
+    else:
+        level = "reject"
+
+    return {"score": score, "level": level, "reasons": reasons}
+
+
 async def _generate_gemini_json(
     image_bytes: bytes,
     mime: str,
@@ -398,6 +471,27 @@ async def detect_palm_lines(image_bytes: bytes, mime: str) -> dict:
     if not image_bytes or not normalized_mime.startswith("image/"):
         return {"error": "detection_unavailable"}
 
+    if settings.PALM_USE_LOCAL_SEGMENTATION:
+        try:
+            from .palm_segmentation import segment_palm_lines
+
+            result = segment_palm_lines(image_bytes)
+            if result.get("quality", {}).get("palm_visible"):
+                return result
+            lines = result.setdefault("lines", {})
+            for key in LINE_KEYS:
+                lines[key] = {
+                    "detected": False,
+                    "confidence": 0.0,
+                    "points": [],
+                    "note": "palma no visible",
+                }
+            result["quality"]["palm_visible"] = False
+            return result
+        except Exception:
+            pass
+
+    # fallback de emergencia: Gemini (codigo actual)
     models_to_try: list[str | None] = [None]
     for fallback in (settings.GEMINI_VISION_FALLBACK or "").split(","):
         name = fallback.strip()

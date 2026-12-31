@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { VolumeX, X } from 'lucide-react'
+import { GuardianFrame } from './GuardianFrame'
 
 interface IntroBubbleProps {
   src: string
@@ -98,54 +99,56 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.95, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="relative overflow-hidden rounded-full border border-orathum-copper/20 bg-orathum-deep shadow-[0_0_100px_rgba(185,154,98,0.18)]"
+            className="relative"
             style={{
-              width: 'min(80vh, 80vw)',
-              height: 'min(80vh, 80vw)',
+              width: 'min(80dvh, 80vw)',
+              height: 'min(80dvh, 80vw)',
               maxWidth: '600px',
               maxHeight: '600px',
             }}
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              type="button"
-              onClick={handleClose}
-              className="absolute right-[16%] top-[16%] z-10 flex h-10 w-10 items-center justify-center rounded-sm border border-orathum-ivory/20 bg-orathum-plum/20 text-orathum-ivory/75 transition-colors hover:bg-orathum-plum/40 hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
-              aria-label="Cerrar introducción"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
+            <GuardianFrame size="lg" className="h-full w-full">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="absolute right-[16%] top-[16%] z-10 flex h-11 w-11 items-center justify-center rounded-sm border border-orathum-ivory/20 bg-orathum-plum/20 text-orathum-ivory/75 transition-colors hover:bg-orathum-plum/40 hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
+                aria-label="Cerrar introducción"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
 
-            {isMuted && (
-              <div className="absolute inset-x-0 bottom-[14%] z-10 flex flex-col items-center gap-1.5 px-6">
-                <button
-                  type="button"
-                  onClick={handleUnmute}
-                  className="inline-flex items-center gap-2 rounded-sm border border-orathum-ivory/20 bg-orathum-ivory/10 px-3 py-2 text-xs font-medium text-orathum-ivory shadow-lg backdrop-blur transition-colors hover:bg-orathum-ivory/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
-                  aria-label="Activar sonido de la introducción"
-                >
-                  <VolumeX className="h-4 w-4" aria-hidden="true" />
-                  Activar sonido
-                </button>
-                <span className="text-center text-[0.7rem] font-medium text-orathum-ivory/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
-                  Este ritual tiene sonido
-                </span>
-              </div>
-            )}
+              {isMuted && (
+                <div className="absolute inset-x-0 bottom-[14%] z-10 flex flex-col items-center gap-1.5 px-6">
+                  <button
+                    type="button"
+                    onClick={handleUnmute}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-orathum-ivory/20 bg-orathum-ivory/10 px-3 py-2 text-xs font-medium text-orathum-ivory shadow-lg backdrop-blur transition-colors hover:bg-orathum-ivory/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
+                    aria-label="Activar sonido de la introducción"
+                  >
+                    <VolumeX className="h-4 w-4" aria-hidden="true" />
+                    Activar sonido
+                  </button>
+                  <span className="text-center text-[0.7rem] font-medium text-orathum-ivory/85 [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
+                    Este ritual tiene sonido
+                  </span>
+                </div>
+              )}
 
-            <video
-              ref={videoRef}
-              src={src}
-              autoPlay
-              preload="auto"
-              muted={isMuted}
-              playsInline
-              onEnded={handleClose}
-              onVolumeChange={(event) => setIsMuted(event.currentTarget.muted)}
-              className="h-full w-full object-cover"
-            />
+              <video
+                ref={videoRef}
+                src={src}
+                autoPlay
+                preload="auto"
+                muted={isMuted}
+                playsInline
+                onEnded={handleClose}
+                onVolumeChange={(event) => setIsMuted(event.currentTarget.muted)}
+                className="h-full w-full vitrine-arch object-cover"
+              />
 
-            <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-40 rounded-b-full bg-gradient-to-t from-orathum-deep via-orathum-deep/60 to-transparent" />
+              <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-40 rounded-b-full bg-gradient-to-t from-orathum-deep via-orathum-deep/60 to-transparent" />
+            </GuardianFrame>
           </motion.div>
         </motion.div>
       )}

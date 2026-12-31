@@ -101,7 +101,7 @@ export function AudioToggleButton({ className = '' }: AudioToggleButtonProps) {
       aria-pressed={soundOn}
       aria-label={soundOn ? 'Silenciar el sonido ambiental' : 'Activar el sonido ambiental'}
       title={soundOn ? 'Silenciar sonido' : 'Activar sonido'}
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-sm border border-orathum-stone/40 bg-orathum-stone/10 text-orathum-graphite/60 transition-colors duration-300 hover:border-orathum-copper hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory ${className}`}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-sm border border-orathum-stone/40 bg-orathum-stone/10 text-orathum-graphite/60 transition-colors duration-300 hover:border-orathum-copper hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory ${className}`}
     >
       {soundOn ? (
         <Volume2 className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />

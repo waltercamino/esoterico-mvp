@@ -96,7 +96,7 @@ export function AuthModal() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
-            className="relative w-full max-w-md overflow-hidden rounded-xl border border-orathum-copper/20 bg-orathum-plum p-6 text-left shadow-paper outline-none backdrop-blur-xl sm:p-8"
+            className="relative max-h-[calc(100dvh-4rem)] w-full max-w-md overflow-y-auto rounded-xl border border-orathum-copper/20 bg-orathum-plum p-6 text-left shadow-paper outline-none backdrop-blur-xl sm:p-8"
           >
             <div className="relative flex items-start justify-between gap-4">
               <div>
@@ -119,7 +119,7 @@ export function AuthModal() {
                 type="button"
                 onClick={closeAuthModal}
                 aria-label="Cerrar"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-orathum-ivory/20 bg-orathum-plum/20 text-orathum-ivory/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-orathum-ivory/20 bg-orathum-plum/20 text-orathum-ivory/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-ivory focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -166,7 +166,7 @@ export function AuthModal() {
               <button
                 type="button"
                 onClick={closeAuthModal}
-                className="w-full rounded-sm px-5 py-3 text-sm font-medium text-orathum-ivory/60 transition-colors hover:text-orathum-copper-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-sm px-5 py-3 text-sm font-medium text-orathum-ivory/60 transition-colors hover:text-orathum-copper-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-plum"
               >
                 Seguir como invitado
               </button>

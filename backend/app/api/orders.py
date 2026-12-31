@@ -18,6 +18,7 @@ from ..services.numerology_fallback import generate_deterministic_reading
 from ..services.palm_vision_service import (
     LINE_LABELS,
     build_visual_evidence,
+    compute_quality_score,
     detect_palm_lines,
     remove_unverified_line_mentions,
     validate_reading_line_evidence,
@@ -49,6 +50,11 @@ IMAGE_MEDIA_TYPES = {
     ".png": "image/png",
     ".webp": "image/webp",
 }
+PHOTO_NOT_APT_MESSAGE = (
+    "No pudimos leer tu palma con claridad. Tomá otra foto con buena luz, "
+    "la mano completa visible y sin objetos encima."
+)
+QUALITY_WARNING_MESSAGE = "Tu foto es aceptable, pero una con mejor luz da más precisión"
 
 
 def _get_accessible_order(
@@ -87,6 +93,18 @@ def _content_to_text(content: dict | None) -> str:
     return "\n".join(str(value) for value in content.values())
 
 
+def _palm_user_context(user_context: str | None, full_name: object) -> str | None:
+    if not isinstance(full_name, str):
+        return user_context
+    cleaned = " ".join(full_name.split())
+    if not cleaned:
+        return user_context
+    if user_context and "Nombre:" in user_context:
+        return user_context
+    name_context = f"[CONTEXTO USUARIO]\nNombre: {cleaned}"
+    return f"{name_context}\n{user_context}" if user_context else name_context
+
+
 def _build_process_response(
     order: Order,
     experience: Experience,
@@ -104,10 +122,19 @@ def _build_process_response(
         "experience": _experience_payload(experience),
         "numerology_results": order.numerology_results,
         "visual_analysis": order.visual_analysis,
+        "input_data": order.input_data,
         "user_context": order.user_context,
         "ai_provider": ai_provider,
         "ai_attempts": ai_attempts or [],
     }
+
+
+def _quality_warning_fields(quality: dict | None) -> dict:
+    if quality and quality.get("level") == "warn":
+        return {"quality_warning": True, "quality_message": QUALITY_WARNING_MESSAGE}
+    if quality and quality.get("level") == "ok":
+        return {"quality_warning": False, "quality_message": None}
+    return {}
 
 
 def _validate_numerology_input(order: Order) -> NumerologyInput:
@@ -245,6 +272,7 @@ async def generate_order_teaser(
 
     teaser_input: dict | None = None
     numerology_results: dict | None = None
+    quality: dict | None = None
     if experience.input_type == "text":
         parsed_input = _validate_numerology_input(order)
         numerology_results = compute_and_persist(
@@ -254,11 +282,56 @@ async def generate_order_teaser(
             db,
         )
         teaser_input = parsed_input.model_dump()
-    elif "image_path" not in input_data:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Order must have an image uploaded",
-        )
+    else:
+        image_path = input_data.get("image_path")
+        if not image_path:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Order must have an image uploaded",
+            )
+
+        try:
+            resolved_path = storage_service.resolve_upload_path(str(image_path))
+        except (ValueError, OSError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid image_path in order input_data",
+            ) from exc
+        if not resolved_path.is_file():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded image file not found",
+            )
+
+        existing_analysis = order.visual_analysis
+        if isinstance(existing_analysis, dict) and "error" not in existing_analysis:
+            visual_analysis = existing_analysis
+        else:
+            image_mime = IMAGE_MEDIA_TYPES.get(resolved_path.suffix.lower(), "")
+            image_bytes = b""
+            try:
+                image_bytes = resolved_path.read_bytes()
+            except OSError:
+                image_bytes = b""
+            detection = await detect_palm_lines(image_bytes, image_mime)
+            visual_analysis = detection if "error" not in detection else None
+            if visual_analysis is not None:
+                order.visual_analysis = visual_analysis
+                db.commit()
+
+        quality = compute_quality_score(visual_analysis)
+        if quality["level"] == "reject":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail={
+                    "error": "photo_not_apt",
+                    "score": quality["score"],
+                    "reasons": quality["reasons"],
+                    "message": PHOTO_NOT_APT_MESSAGE,
+                },
+            )
+
+    quality_fields = _quality_warning_fields(quality)
 
     if order.teaser_text:
         return {
@@ -269,7 +342,12 @@ async def generate_order_teaser(
             "user_context": user_context,
             "ai_provider": None,
             "ai_attempts": [],
+            **quality_fields,
         }
+
+    teaser_user_context = user_context
+    if experience.input_type != "text":
+        teaser_user_context = _palm_user_context(user_context, input_data.get("full_name"))
 
     try:
         teaser_result = await generate_teaser(
@@ -277,7 +355,7 @@ async def generate_order_teaser(
             experience.slug,
             input_data=teaser_input,
             experience_name=experience.name,
-            user_context=user_context,
+            user_context=teaser_user_context,
             numerology_results=numerology_results,
         )
         teaser = teaser_result["teaser"]
@@ -293,6 +371,7 @@ async def generate_order_teaser(
             "user_context": user_context,
             "ai_provider": teaser_result.get("ai_provider"),
             "ai_attempts": teaser_result.get("ai_attempts", []),
+            **quality_fields,
         }
 
     except Exception as exc:
@@ -432,7 +511,14 @@ async def process_order(
         evidence = build_visual_evidence(visual_analysis)
         if evidence:
             prompt = f"{prompt}\n\n{evidence}"
-        prompt = append_user_context(prompt, user_context)
+        raw_full_name = input_data.get("full_name")
+        full_name = raw_full_name.strip() if isinstance(raw_full_name, str) else ""
+        if full_name:
+            prompt = (
+                f"{prompt}\n\nLa persona consultante se llama {full_name}. "
+                "Personaliza la lectura dirigiéndote a ella por su nombre."
+            )
+        prompt = append_user_context(prompt, _palm_user_context(user_context, full_name))
 
         try:
             ai_result = await ai_service.interpret_text(

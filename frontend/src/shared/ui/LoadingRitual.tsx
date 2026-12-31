@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { GuardianPresence } from './GuardianPresence'
+import { GuardianFrame } from './GuardianFrame'
 
 const DEFAULT_MESSAGES = ['Analizando...', 'Revelando...', 'Conectando...']
 
@@ -66,9 +66,7 @@ export function LoadingRitual({
             animate={shouldReduceMotion ? undefined : { scale: [1, 1.06, 1], opacity: [0.55, 1, 0.55] }}
             transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
           />
-          <div className="relative h-28 w-28 overflow-hidden rounded-xl border border-orathum-copper/25 bg-orathum-plum/70 shadow-[0_0_40px_-8px_rgba(48,35,47,0.45)] sm:h-32 sm:w-32">
-            <GuardianPresence variant="loading" className="h-full w-full object-cover" />
-          </div>
+          <GuardianFrame src="/guardian-square.png" size="md" alt="" loading="eager" />
         </div>
 
         <p className="mt-8 text-balance font-display text-4xl font-medium leading-tight text-orathum-ivory sm:text-5xl">

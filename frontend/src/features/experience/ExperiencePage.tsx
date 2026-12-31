@@ -236,7 +236,7 @@ export function ExperiencePage() {
           }),
         })
 
-        navigate(`/teaser/${created.order_id}`, { state: { inputType: 'text' } })
+        navigate(`/teaser/${created.order_id}`, { state: { inputType: 'text', experienceSlug: slug } })
       } catch (error) {
         setSubmitError(getErrorMessage(error, 'No pudimos preparar tu lectura. Inténtalo nuevamente.'))
         setIsSubmitting(false)
@@ -244,6 +244,11 @@ export function ExperiencePage() {
       return
     }
 
+    const trimmedName = fullName.trim()
+    if (!trimmedName) {
+      setValidationError('Escribe tu nombre para continuar.')
+      return
+    }
     if (!file) {
       setValidationError('Elige una fotografía de tu mano para continuar.')
       return
@@ -256,7 +261,10 @@ export function ExperiencePage() {
     try {
       const created = await apiRequest<CreateOrderResponse>('/orders/', {
         method: 'POST',
-        body: JSON.stringify({ experience_id: experience.id, input_data: {} }),
+        body: JSON.stringify({
+          experience_id: experience.id,
+          input_data: { full_name: trimmedName },
+        }),
       })
 
       const formData = new FormData()
@@ -266,7 +274,7 @@ export function ExperiencePage() {
         body: formData,
       })
 
-      navigate(`/teaser/${created.order_id}`, { state: { inputType: 'image' } })
+      navigate(`/teaser/${created.order_id}`, { state: { inputType: 'image', experienceSlug: slug } })
     } catch (error) {
       setSubmitError(getErrorMessage(error, 'No pudimos preparar tu lectura. Inténtalo nuevamente.'))
       setIsSubmitting(false)
@@ -327,7 +335,7 @@ export function ExperiencePage() {
         </p>
         <Link
           to="/"
-          className="mt-8 inline-flex items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-5 py-3 text-sm font-medium text-orathum-graphite/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+          className="mt-8 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-5 py-3 text-sm font-medium text-orathum-graphite/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver al inicio
@@ -359,7 +367,7 @@ export function ExperiencePage() {
         </p>
         <Link
           to="/"
-          className="mt-8 inline-flex items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-5 py-3 text-sm font-medium text-orathum-graphite/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+          className="mt-8 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-5 py-3 text-sm font-medium text-orathum-graphite/75 transition-colors hover:border-orathum-copper/40 hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver al inicio
@@ -378,7 +386,7 @@ export function ExperiencePage() {
     >
       <Link
         to="/"
-        className="inline-flex items-center gap-2 rounded-sm text-sm text-orathum-graphite/65 transition-colors hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+        className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm text-orathum-graphite/65 transition-colors hover:text-orathum-copper-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Volver al inicio
@@ -516,87 +524,111 @@ export function ExperiencePage() {
                     </p>
                   </div>
                 </div>
-              ) : file && previewUrl ? (
-                <div>
-                  <div className="overflow-hidden rounded-xl border border-orathum-stone bg-orathum-ivory">
-                    <div className="flex aspect-[4/3] items-center justify-center">
-                      <img
-                        src={previewUrl}
-                        alt="Vista previa de la fotografía de tu mano"
-                        className="h-full w-full object-contain"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-orathum-graphite/85">{file.name}</p>
-                      <p className="mt-0.5 text-xs text-orathum-graphite/55">{formatFileSize(file.size)}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <label
-                        htmlFor="hand-photo"
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-4 py-2 text-sm font-medium text-orathum-graphite/85 transition-colors hover:border-orathum-copper/40 hover:text-orathum-graphite focus-within:ring-2 focus-within:ring-orathum-copper-deep focus-within:ring-offset-2 focus-within:ring-offset-orathum-ivory"
-                      >
-                        <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                        Cambiar foto
-                        <input
-                          id="hand-photo"
-                          type="file"
-                          accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                          className="sr-only"
-                          onChange={handleFileInput}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={clearSelection}
-                        className="inline-flex items-center gap-1.5 rounded-sm px-3 py-2 text-sm text-orathum-graphite/65 transition-colors hover:bg-orathum-stone/30 hover:text-orathum-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                        Quitar
-                      </button>
-                    </div>
-                  </div>
-                </div>
               ) : (
                 <>
-                  <input
-                    id="hand-photo"
-                    type="file"
-                    accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                    capture="environment"
-                    className="peer sr-only"
-                    onChange={handleFileInput}
-                    aria-describedby={validationError ? 'photo-help photo-error' : 'photo-help'}
-                    aria-invalid={validationError ? true : undefined}
-                  />
-                  <label
-                    htmlFor="hand-photo"
-                    onDragEnter={handleDragEnter}
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={handleDrop}
-                    className={`flex min-h-[19rem] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center transition duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-orathum-copper-deep peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-orathum-ivory ${
-                      dragActive
-                        ? 'border-orathum-copper/70 bg-orathum-copper/5'
-                        : 'border-orathum-stone/25 bg-orathum-ivory/25 hover:border-orathum-copper/35 hover:bg-orathum-ivory/40'
-                    }`}
-                  >
-                    <span className="flex h-14 w-14 items-center justify-center rounded-full border border-orathum-mineral/50 bg-orathum-ivory/70 text-orathum-copper-deep">
-                      <UploadCloud className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
-                    </span>
-                    <span className="mt-5 text-balance font-display text-2xl font-medium text-orathum-graphite sm:text-[1.7rem]">
-                      {dragActive ? 'Suelta la imagen aquí' : 'Arrastra tu foto o elígela desde tu dispositivo'}
-                    </span>
-                    <span id="photo-help" className="mt-2 max-w-xs text-sm leading-6 text-orathum-graphite/65">
-                      Una foto clara de tu palma, con buena luz. JPG, PNG o WEBP, hasta 5 MB.
-                    </span>
-                    <span className="mt-6 inline-flex items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-orathum-graphite/85">
-                      <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                      Elegir imagen
-                    </span>
-                  </label>
+                  <div className="mb-5">
+                    <label
+                      htmlFor="full-name"
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.24em] text-orathum-copper-deep"
+                    >
+                      Nombre completo
+                    </label>
+                    <input
+                      id="full-name"
+                      type="text"
+                      value={fullName}
+                      onChange={(event) => setFullName(event.target.value)}
+                      placeholder="¿Cómo querés que te llamemos?"
+                      autoComplete="name"
+                      className="mt-2 w-full rounded-xl border border-orathum-stone bg-orathum-ivory px-4 py-3 text-base text-orathum-graphite placeholder:text-orathum-graphite/40 focus:border-orathum-copper focus:ring-2 focus:ring-orathum-copper/30"
+                    />
+                    <p className="mt-2 text-sm leading-6 text-orathum-graphite/65">
+                      Lo usaremos para personalizar tu lectura.
+                    </p>
+                  </div>
+                  {file && previewUrl ? (
+                    <div>
+                      <div className="overflow-hidden rounded-xl border border-orathum-stone bg-orathum-ivory">
+                        <div className="flex aspect-[4/3] items-center justify-center">
+                          <img
+                            src={previewUrl}
+                            alt="Vista previa de la fotografía de tu mano"
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-orathum-graphite/85">{file.name}</p>
+                          <p className="mt-0.5 text-xs text-orathum-graphite/55">{formatFileSize(file.size)}</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label
+                            htmlFor="hand-photo"
+                            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-4 py-2 text-sm font-medium text-orathum-graphite/85 transition-colors hover:border-orathum-copper/40 hover:text-orathum-graphite focus-within:ring-2 focus-within:ring-orathum-copper-deep focus-within:ring-offset-2 focus-within:ring-offset-orathum-ivory"
+                          >
+                            <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                            Cambiar foto
+                            <input
+                              id="hand-photo"
+                              type="file"
+                              accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                              className="sr-only"
+                              onChange={handleFileInput}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={clearSelection}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 py-2 text-sm text-orathum-graphite/65 transition-colors hover:bg-orathum-stone/30 hover:text-orathum-graphite focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+                          >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                            Quitar
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <input
+                        id="hand-photo"
+                        type="file"
+                        accept={ACCEPTED_IMAGE_TYPES.join(',')}
+                        capture="environment"
+                        className="peer sr-only"
+                        onChange={handleFileInput}
+                        aria-describedby={validationError ? 'photo-help photo-error' : 'photo-help'}
+                        aria-invalid={validationError ? true : undefined}
+                      />
+                      <label
+                        htmlFor="hand-photo"
+                        onDragEnter={handleDragEnter}
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                        className={`flex min-h-[19rem] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center transition duration-300 peer-focus-visible:ring-2 peer-focus-visible:ring-orathum-copper-deep peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-orathum-ivory ${
+                          dragActive
+                            ? 'border-orathum-copper/70 bg-orathum-copper/5'
+                            : 'border-orathum-stone/25 bg-orathum-ivory/25 hover:border-orathum-copper/35 hover:bg-orathum-ivory/40'
+                        }`}
+                      >
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-orathum-mineral/50 bg-orathum-ivory/70 text-orathum-copper-deep">
+                          <UploadCloud className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+                        </span>
+                        <span className="mt-5 text-balance font-display text-2xl font-medium text-orathum-graphite sm:text-[1.7rem]">
+                          {dragActive ? 'Suelta la imagen aquí' : 'Arrastra tu foto o elígela desde tu dispositivo'}
+                        </span>
+                        <span id="photo-help" className="mt-2 max-w-xs text-sm leading-6 text-orathum-graphite/65">
+                          Una foto clara de tu palma, con buena luz. JPG, PNG o WEBP, hasta 5 MB.
+                        </span>
+                        <span className="mt-6 inline-flex items-center gap-2 rounded-sm border border-orathum-stone/40 bg-orathum-stone/20 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-orathum-graphite/85">
+                          <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                          Elegir imagen
+                        </span>
+                      </label>
+                    </>
+                  )}
                 </>
               )}
 
@@ -624,7 +656,7 @@ export function ExperiencePage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="group mt-6 inline-flex w-full items-center justify-center gap-3 rounded-sm bg-orathum-copper-deep px-6 py-4 text-sm font-semibold tracking-wide text-orathum-ivory shadow-paper transition-colors hover:bg-orathum-plum disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+                className="group mt-6 inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-sm bg-orathum-copper-deep px-6 py-4 text-sm font-semibold tracking-wide text-orathum-ivory shadow-paper transition-colors hover:bg-orathum-plum disabled:cursor-not-allowed disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
               >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 Revelar mi primer mensaje

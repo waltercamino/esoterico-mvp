@@ -66,6 +66,16 @@ class Settings(BaseSettings):
     AI_HEALTH_TTL_SECONDS: int = 300
     AI_HEALTH_MONITOR_INTERVAL_SECONDS: int = 120
 
+    # Segmentacion local de palma (MediaPipe + UNet ONNX)
+    PALM_USE_LOCAL_SEGMENTATION: bool = True
+    PALM_SEGMENTATION_MODEL_DIR: str = "models/palm"
+    PALM_SEGMENTATION_MODEL_FILE: str = "student_fp16.onnx"
+    PALM_LANDMARKER_FILE: str = "hand_landmarker.task"
+
+    # Calidad mínima de la foto de palma (score 0-100)
+    PALM_QUALITY_OK_THRESHOLD: int = 75
+    PALM_QUALITY_WARN_THRESHOLD: int = 55
+
     # Payments
     PAYMENT_PROVIDER: Optional[str] = None
 

@@ -15,7 +15,7 @@ import { getErrorMessage } from '../../shared/lib/errors'
 import { fadeUp, pageVariants, staggerContainer } from '../../shared/lib/motion'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
 import { useAudio } from '../../shared/ui/AudioController'
-import { GuardianPresence } from '../../shared/ui/GuardianPresence'
+import { GuardianFrame } from '../../shared/ui/GuardianFrame'
 import type { Experience } from '../../shared/types/api'
 import { ExperienceCard } from './ExperienceCard'
 
@@ -128,7 +128,7 @@ export function HomePage() {
                     ? 'Comenzar mi lectura, sonido ambiental activado'
                     : 'Comenzar mi lectura y activar el sonido ambiental'
                 }
-                className="group inline-flex items-center justify-center gap-3 rounded-sm bg-orathum-copper-deep px-7 py-4 text-sm font-semibold tracking-wide text-orathum-ivory transition-colors hover:bg-orathum-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+                className="group inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-sm bg-orathum-copper-deep px-7 py-4 text-sm font-semibold tracking-wide text-orathum-ivory transition-colors hover:bg-orathum-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
               >
                 {soundOn ? (
                   <Volume2 className="h-4 w-4 text-orathum-ivory" aria-hidden="true" />
@@ -173,12 +173,11 @@ export function HomePage() {
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 top-1/2 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-orathum-copper-light/10 blur-[110px]"
             />
-            <div className="relative overflow-hidden vitrine-arch bg-orathum-plum p-2.5">
-              <GuardianPresence
-                variant="hero"
-                className="block aspect-[4/5] w-full vitrine-arch object-cover object-top"
-              />
-            </div>
+            <GuardianFrame
+              src="/guardian.png"
+              size="lg"
+              alt="Guardián de ORATHUM con las palmas juntas y una luz dorada"
+            />
             <figcaption className="mt-5 text-center">
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-orathum-copper-deep">
                 El Guardián del Conocimiento
@@ -251,7 +250,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setReloadKey((value) => value + 1)}
-                className="mt-6 inline-flex items-center gap-2 rounded-sm bg-orathum-copper-deep px-5 py-3 text-sm font-semibold text-orathum-ivory transition-colors hover:bg-orathum-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory"
+                className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm bg-orathum-copper-deep px-5 py-3 text-sm font-semibold text-orathum-ivory transition-colors hover:bg-orathum-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orathum-copper-deep focus-visible:ring-offset-2 focus-visible:ring-offset-orathum-ivory sm:w-auto"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Intentar nuevamente

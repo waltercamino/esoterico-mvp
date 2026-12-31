@@ -60,6 +60,8 @@ export interface TeaserResponse {
   user_context?: string | null
   ai_provider?: string | null
   ai_attempts?: AiAttempt[]
+  quality_warning?: boolean
+  quality_message?: string | null
 }
 
 export interface PaymentPreferenceResponse {
@@ -118,6 +120,7 @@ export interface ProcessOrderResponse {
   experience?: ExperienceSummary
   numerology_results?: NumerologyResults | null
   visual_analysis?: PalmVisualAnalysis | null
+  input_data?: Record<string, unknown> | null
   user_context?: string | null
   ai_provider?: string | null
   ai_attempts?: AiAttempt[]

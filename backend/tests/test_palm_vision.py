@@ -113,7 +113,36 @@ class FakeAIService:
         }
 
 
+def _local_detection_payload(palm_visible: bool = True) -> dict:
+    return {
+        "lines": {
+            "heart": {
+                "detected": True,
+                "confidence": 0.93,
+                "points": [{"x": 0.2, "y": 0.3}, {"x": 0.5, "y": 0.35}, {"x": 0.8, "y": 0.3}],
+                "note": "area=1200px, skel=120px",
+            },
+            "head": {
+                "detected": True,
+                "confidence": 0.91,
+                "points": [{"x": 0.25, "y": 0.5}, {"x": 0.55, "y": 0.58}, {"x": 0.75, "y": 0.68}],
+                "note": "area=1300px, skel=125px",
+            },
+            "life": {
+                "detected": True,
+                "confidence": 0.94,
+                "points": [{"x": 0.45, "y": 0.85}, {"x": 0.5, "y": 0.65}, {"x": 0.42, "y": 0.5}],
+                "note": "area=1280px, skel=128px",
+            },
+        },
+        "quality": {"sharpness": 0.5, "lighting": 0.8, "palm_visible": palm_visible},
+        "hand_shape": "indeterminada",
+        "model_used": "palm-line-reader-onnx",
+    }
+
+
 def test_detect_palm_lines_parses_fenced_json(monkeypatch):
+    monkeypatch.setattr(vision.settings, "PALM_USE_LOCAL_SEGMENTATION", False)
     payload = _fake_detection_payload()
     raw = f"```json\n{json.dumps(payload)}\n```"
 
@@ -135,6 +164,8 @@ def test_detect_palm_lines_parses_fenced_json(monkeypatch):
 
 
 def test_detect_palm_lines_returns_error_for_malformed_json(monkeypatch):
+    monkeypatch.setattr(vision.settings, "PALM_USE_LOCAL_SEGMENTATION", False)
+
     async def fake_generate(image_bytes: bytes, mime: str) -> str:
         return '{"lines": {"heart": {"detected": true}}, "quality": {}}'
 
@@ -142,6 +173,74 @@ def test_detect_palm_lines_returns_error_for_malformed_json(monkeypatch):
     result = asyncio.run(vision.detect_palm_lines(b"fake-bytes", "image/jpeg"))
 
     assert result == {"error": "detection_unavailable"}
+
+
+def test_detect_palm_lines_uses_local_segmentation(monkeypatch):
+    from app.services import palm_segmentation
+
+    monkeypatch.setattr(vision.settings, "PALM_USE_LOCAL_SEGMENTATION", True)
+    payload = _local_detection_payload()
+    calls = []
+
+    def fake_segment(image_bytes: bytes) -> dict:
+        calls.append(image_bytes)
+        return payload
+
+    async def fail_gemini(*args, **kwargs):
+        raise AssertionError("Gemini no debe llamarse cuando el motor local responde")
+
+    monkeypatch.setattr(palm_segmentation, "segment_palm_lines", fake_segment)
+    monkeypatch.setattr(vision, "_generate_gemini_json", fail_gemini)
+
+    result = asyncio.run(vision.detect_palm_lines(b"fake-bytes", "image/png"))
+
+    assert calls == [b"fake-bytes"]
+    assert result["model_used"] == "palm-line-reader-onnx"
+    assert result["quality"]["palm_visible"] is True
+    assert _has_valid_traces(result) is True
+
+
+def test_detect_palm_lines_local_palm_not_visible_does_not_invent_lines(monkeypatch):
+    from app.services import palm_segmentation
+
+    monkeypatch.setattr(vision.settings, "PALM_USE_LOCAL_SEGMENTATION", True)
+    payload = _local_detection_payload(palm_visible=False)
+
+    monkeypatch.setattr(
+        palm_segmentation,
+        "segment_palm_lines",
+        lambda image_bytes: payload,
+    )
+
+    result = asyncio.run(vision.detect_palm_lines(b"fake-bytes", "image/png"))
+
+    assert result["quality"]["palm_visible"] is False
+    for key in ("heart", "head", "life"):
+        assert result["lines"][key]["detected"] is False
+        assert result["lines"][key]["points"] == []
+    assert _has_valid_traces(result) is False
+
+
+def test_detect_palm_lines_falls_back_to_gemini_on_local_error(monkeypatch):
+    from app.services import palm_segmentation
+
+    monkeypatch.setattr(vision.settings, "PALM_USE_LOCAL_SEGMENTATION", True)
+    payload = _fake_detection_payload()
+    raw = json.dumps(payload)
+
+    def broken_segment(image_bytes: bytes) -> dict:
+        raise RuntimeError("modelo no disponible")
+
+    async def fake_generate(image_bytes: bytes, mime: str) -> str:
+        return raw
+
+    monkeypatch.setattr(palm_segmentation, "segment_palm_lines", broken_segment)
+    monkeypatch.setattr(vision, "_generate_gemini_json", fake_generate)
+
+    result = asyncio.run(vision.detect_palm_lines(b"fake-bytes", "image/png"))
+
+    assert result["hand_shape"] == "agua"
+    assert result["lines"]["heart"]["confidence"] == 0.92
 
 
 def test_low_confidence_line_is_not_visible():
@@ -201,6 +300,53 @@ def test_visual_evidence_marks_lines_not_identified():
     assert "NO identificadas con seguridad" in evidence
 
 
+def test_quality_score_perfect_photo_is_ok():
+    analysis = {
+        "lines": {key: _line(True, 1.0) for key in ("heart", "head", "life")},
+        "quality": {"sharpness": 0.2, "lighting": 0.5, "palm_visible": True},
+        "hand_shape": "agua",
+    }
+    # 15 + 10 + 10 + 65 = 100
+    result = vision.compute_quality_score(analysis)
+    assert result["score"] == 100
+    assert result["level"] == "ok"
+    assert result["reasons"] == []
+
+
+def test_quality_score_warn_photo_reports_reason():
+    analysis = {
+        "lines": {key: _line(True, 0.6) for key in ("heart", "head", "life")},
+        "quality": {"sharpness": 0.06, "lighting": 0.5, "palm_visible": True},
+        "hand_shape": "agua",
+    }
+    # 15 + 10 + 10 + round(65*0.6) = 15+10+10+39 = 74 → warn (74 < 75)
+    result = vision.compute_quality_score(analysis)
+    assert result["level"] == "warn"
+    assert "foto_borrosa_o_lejana" not in result["reasons"]
+
+
+def test_quality_score_error_or_invalid_returns_reject_zero():
+    expected = {"score": 0, "level": "reject", "reasons": ["analisis_no_disponible"]}
+
+    assert vision.compute_quality_score({"error": "detection_unavailable"}) == expected
+    assert vision.compute_quality_score(None) == expected
+    assert vision.compute_quality_score({"quality": {"sharpness": "x", "lighting": 0.5}}) == expected
+
+
+def test_quality_score_missing_palm_is_rejected():
+    analysis = {
+        "lines": {key: _line(False, 0.0) for key in ("heart", "head", "life")},
+        "quality": {"sharpness": 0.0, "lighting": 0.0, "palm_visible": False},
+        "hand_shape": "indeterminada",
+    }
+    result = vision.compute_quality_score(analysis)
+    assert result["level"] == "reject"
+    assert "mano_no_detectada" in result["reasons"]
+    assert "foto_borrosa_o_lejana" in result["reasons"]
+    assert "iluminacion_extrema" in result["reasons"]
+    assert "lineas_incompletas_0de3" in result["reasons"]
+
+
 def test_get_order_image_returns_file_and_404_for_other_guest(client, db_session, tmp_path, monkeypatch):
     monkeypatch.setattr(storage_service, "BASE_DIR", tmp_path)
     monkeypatch.setattr(storage_service, "UPLOAD_DIR", tmp_path / "uploads")
@@ -222,6 +368,137 @@ def test_get_order_image_returns_file_and_404_for_other_guest(client, db_session
 
     forbidden = client.get(f"/api/v1/orders/{order.id}/image", cookies={"guest_id": str(other_guest)})
     assert forbidden.status_code == 404
+
+
+def test_generate_teaser_rejects_low_quality_photo_with_422(client, db_session, tmp_path, monkeypatch):
+    from app.api import orders as orders_api
+
+    monkeypatch.setattr(storage_service, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(storage_service, "UPLOAD_DIR", tmp_path / "uploads")
+    guest = uuid.uuid4()
+    relative_path = f"uploads/{guest}/mano.png"
+    file_path = tmp_path / relative_path
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    file_path.write_bytes(b"\x89PNG\r\n\x1a\nfake-image")
+
+    experience = _create_experience(db_session)
+    order = _create_order(db_session, experience, str(guest), image_path=relative_path)
+    analysis = {
+        "lines": {key: _line(False, 0.0) for key in ("heart", "head", "life")},
+        "quality": {"sharpness": 0.0, "lighting": 0.0, "palm_visible": False},
+        "hand_shape": "indeterminada",
+    }
+    detect_calls: list[str] = []
+
+    async def fake_detect(image_bytes: bytes, mime: str) -> dict:
+        detect_calls.append(mime)
+        return analysis
+
+    async def fail_teaser(*args, **kwargs):
+        raise AssertionError("No debe generarse el teaser con una foto rechazada")
+
+    monkeypatch.setattr(orders_api, "detect_palm_lines", fake_detect)
+    monkeypatch.setattr(orders_api, "generate_teaser", fail_teaser)
+
+    response = client.post(
+        f"/api/v1/orders/{order.id}/generate-teaser",
+        cookies={"guest_id": str(guest)},
+    )
+
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert detail == {
+        "error": "photo_not_apt",
+        "score": 2,
+        "reasons": [
+            "mano_no_detectada",
+            "foto_borrosa_o_lejana",
+            "iluminacion_extrema",
+            "lineas_incompletas_0de3",
+        ],
+        "message": orders_api.PHOTO_NOT_APT_MESSAGE,
+    }
+    assert detect_calls == ["image/png"]
+
+    db_session.refresh(order)
+    assert order.visual_analysis == analysis
+    assert order.teaser_text is None
+    assert order.status == OrderStatus.DRAFT
+
+
+def test_generate_teaser_warns_and_process_reuses_persisted_analysis(
+    client, db_session, tmp_path, monkeypatch
+):
+    from app.api import orders as orders_api
+    from app.api.deps import get_ai_service
+    from app.main import app
+
+    monkeypatch.setattr(storage_service, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(storage_service, "UPLOAD_DIR", tmp_path / "uploads")
+    guest = uuid.uuid4()
+    relative_path = f"uploads/{guest}/mano.png"
+    file_path = tmp_path / relative_path
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    file_path.write_bytes(b"\x89PNG\r\n\x1a\nfake-image")
+
+    experience = _create_experience(db_session)
+    order = _create_order(db_session, experience, str(guest), image_path=relative_path)
+    analysis = {
+        "lines": {key: _line(True, 0.6) for key in ("heart", "head", "life")},
+        "quality": {"sharpness": 0.06, "lighting": 0.5, "palm_visible": True},
+        "hand_shape": "agua",
+    }
+    detect_calls: list[str] = []
+
+    async def fake_detect(image_bytes: bytes, mime: str) -> dict:
+        detect_calls.append(mime)
+        return analysis
+
+    async def fake_teaser(*args, **kwargs) -> dict:
+        return {"teaser": "Una frase breve.", "ai_provider": "fake", "ai_attempts": []}
+
+    monkeypatch.setattr(orders_api, "detect_palm_lines", fake_detect)
+    monkeypatch.setattr(orders_api, "generate_teaser", fake_teaser)
+
+    teaser_response = client.post(
+        f"/api/v1/orders/{order.id}/generate-teaser",
+        cookies={"guest_id": str(guest)},
+    )
+
+    assert teaser_response.status_code == 200
+    teaser_body = teaser_response.json()
+    assert teaser_body["teaser"] == "Una frase breve."
+    assert teaser_body["quality_warning"] is True
+    assert teaser_body["quality_message"] == orders_api.QUALITY_WARNING_MESSAGE
+    assert detect_calls == ["image/png"]
+
+    db_session.refresh(order)
+    assert order.visual_analysis == analysis
+    order.status = OrderStatus.PAID
+    db_session.commit()
+
+    fake_ai = FakeAIService(
+        [
+            {
+                "frase_impacto": "Tu palma guarda un pulso sereno.",
+                "desarrollo_breve": "La línea del corazón y la línea de la vida se encuentran en tu palma.",
+                "consejo_simbolico": "Respirá hondo antes de decidir.",
+            }
+        ]
+    )
+    app.dependency_overrides[get_ai_service] = lambda: fake_ai
+    try:
+        process_response = client.post(
+            f"/api/v1/orders/{order.id}/process",
+            cookies={"guest_id": str(guest)},
+        )
+    finally:
+        app.dependency_overrides.pop(get_ai_service, None)
+
+    assert process_response.status_code == 200
+    assert detect_calls == ["image/png"]
+    assert fake_ai.text_calls == 1
+    assert process_response.json()["visual_analysis"] == analysis
 
 
 def test_process_image_persists_visual_analysis_and_passes_evidence(client, db_session, tmp_path, monkeypatch):

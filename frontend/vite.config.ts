@@ -1,6 +1,16 @@
+import fs from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+
+const httpsKeyPath =
+  process.env.VITE_HTTPS_KEY || 'C:/Users/Usuario/AppData/Local/Temp/opencode/certs/key.pem'
+const httpsCertPath =
+  process.env.VITE_HTTPS_CERT || 'C:/Users/Usuario/AppData/Local/Temp/opencode/certs/cert.pem'
+const https =
+  fs.existsSync(httpsKeyPath) && fs.existsSync(httpsCertPath)
+    ? { key: fs.readFileSync(httpsKeyPath), cert: fs.readFileSync(httpsCertPath) }
+    : undefined
 
 export default defineConfig({
   plugins: [
@@ -8,6 +18,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
+      devOptions: {
+        enabled: false,
+      },
       includeAssets: [
         'favicon.svg',
         'orathum-mark.svg',
@@ -47,10 +60,19 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webp,avif}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        navigateFallbackDenylist: [/^\/api\//],
       }
     })
   ],
   server: {
+    host: 'localhost',
     port: 5173,
+    https,
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+      },
+    },
   },
 })
