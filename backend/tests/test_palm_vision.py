@@ -6,6 +6,7 @@ from app.models.experience import Experience
 from app.models.order import Order, OrderStatus
 from app.services import palm_vision_service as vision
 from app.services import storage_service
+from app.services.ai_engine import parse_ai_json
 from app.services.palm_vision_service import _has_valid_traces
 
 
@@ -622,3 +623,91 @@ def test_process_image_retries_and_strips_undetected_line(client, db_session, tm
     assert "linea de la cabeza" not in combined
     assert "corazón" in combined
     assert body["result"]["frase_impacto"] == vision.FALLBACK_FIELDS["frase_impacto"]
+
+
+def test_parse_ai_json_builds_fallback_body_when_development_is_short():
+    phrases = {
+        "heart": "Tu corazón reconoce los vínculos que te sostienen.",
+        "head": "Tu mente busca claridad incluso en la niebla.",
+        "life": "Tu energía vital se renueva cuando elegís con calma.",
+    }
+    payload = {
+        "frase_impacto": "Tu palma guarda un pulso sereno.",
+        "desarrollo_breve": "Una sola oración breve.",
+        "consejo_simbolico": "Respirá hondo antes de decidir.",
+        "lineas": phrases,
+    }
+
+    result = parse_ai_json(json.dumps(payload, ensure_ascii=False))
+    body = result["desarrollo_breve"]
+
+    assert len(body) >= 280
+    assert len(body.split()) >= 45
+    assert "Por un lado" in body
+    assert "En cuanto a tu línea de la cabeza" in body
+    assert "Y en el plano vital" in body
+    for phrase in phrases.values():
+        assert phrase.lower() in body.lower()
+    assert result["line_descriptions"] == phrases
+    assert result["frase_impacto"] == payload["frase_impacto"]
+    assert result["consejo_simbolico"] == payload["consejo_simbolico"]
+
+
+def test_parse_ai_json_keeps_long_development_untouched():
+    long_body = " ".join(
+        [
+            "esta es una oración suficientemente extensa para superar el umbral narrativo."
+        ]
+        * 6
+    )
+    payload = {
+        "frase_impacto": "Tu palma guarda un pulso sereno.",
+        "desarrollo_breve": long_body,
+        "consejo_simbolico": "Respirá hondo antes de decidir.",
+        "lineas": {
+            "heart": "Tu corazón reconoce los vínculos que te sostienen.",
+            "head": "Tu mente busca claridad incluso en la niebla.",
+            "life": "Tu energía vital se renueva cuando elegís con calma.",
+        },
+    }
+
+    result = parse_ai_json(json.dumps(payload, ensure_ascii=False))
+
+    assert result["desarrollo_breve"] == long_body
+
+
+def test_parse_ai_json_tolerates_old_result_without_lineas():
+    payload = {
+        "frase_impacto": "Una frase antigua.",
+        "desarrollo_breve": "Un cuerpo antiguo y breve.",
+        "consejo_simbolico": "Un consejo antiguo.",
+    }
+
+    result = parse_ai_json(json.dumps(payload, ensure_ascii=False))
+
+    assert result["desarrollo_breve"] == payload["desarrollo_breve"]
+    assert "line_descriptions" not in result
+    assert "lineas" not in result
+
+
+def test_parse_ai_json_omits_unidentified_lines_from_fallback():
+    payload = {
+        "frase_impacto": "Tu palma guarda un pulso sereno.",
+        "desarrollo_breve": "Corto.",
+        "consejo_simbolico": "Respirá hondo antes de decidir.",
+        "lineas": {
+            "heart": "Tu corazón reconoce los vínculos que te sostienen.",
+            "head": None,
+            "life": None,
+        },
+    }
+
+    result = parse_ai_json(json.dumps(payload, ensure_ascii=False))
+    body = result["desarrollo_breve"]
+
+    assert "Por un lado" in body
+    assert "cabeza" not in body
+    assert "plano vital" not in body
+    assert "corazón" in body
+    assert result["line_descriptions"]["head"] is None
+    assert result["line_descriptions"]["life"] is None

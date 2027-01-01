@@ -75,7 +75,9 @@ export interface ReadingResult {
   frase_impacto: string
   desarrollo_breve: string
   consejo_simbolico: string
-  [key: string]: string
+  line_descriptions?: PalmLineDescriptions | null
+  lineas?: PalmLineDescriptions | null
+  [key: string]: unknown
 }
 
 export interface NumerologyResults {
@@ -88,6 +90,8 @@ export interface NumerologyResults {
 }
 
 export type PalmLineKey = 'heart' | 'head' | 'life'
+
+export type PalmLineDescriptions = Partial<Record<PalmLineKey, string | null>>
 
 export interface PalmLinePoint {
   x: number

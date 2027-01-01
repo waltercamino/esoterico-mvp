@@ -26,11 +26,90 @@ SYSTEM_PROMPT = (
 TEXT_SYSTEM_PROMPT = (
     "Eres un intérprete simbólico experto. "
     "Responde SOLO en formato JSON con las claves: 'frase_impacto', 'desarrollo_breve', 'consejo_simbolico'. "
+    "Si la experiencia es 'lectura-de-manos', agrega la clave 'lineas' con un objeto de claves "
+    "'heart', 'head' y 'life'. Cada valor de 'lineas' debe ser una frase breve de 1-2 oraciones "
+    "en segunda persona, simbólica y personalizada sobre lo que revela esa línea, sin describir "
+    "su ubicación anatómica. En 'desarrollo_breve' escribe un párrafo sustancial de 4 a 6 oraciones "
+    "que entreteja las tres líneas (corazón, cabeza y vida) en una sola narrativa coherente, profunda "
+    "y poética; no repitas literalmente las frases de 'lineas', intégralas y conéctalas. Cuando el "
+    "contexto lo aporte, usa con naturalidad el nombre de la persona y el contador de travesías o "
+    "lecturas previas, sin inventar datos. "
+    "Si la evidencia indica que una línea no se identificó con claridad, asigna null a esa clave; "
+    "no inventes líneas que la evidencia no respalde. "
     "Tono: misterioso, empático, cinematográfico. No hagas diagnósticos médicos. "
     "Responde en español, sin texto adicional ni bloques de código."
 )
 
 REQUIRED_KEYS = ("frase_impacto", "desarrollo_breve", "consejo_simbolico")
+LINE_KEYS = ("heart", "head", "life")
+MIN_DEVELOPMENT_CHARS = 280
+MIN_DEVELOPMENT_WORDS = 45
+_DEVELOPMENT_CONNECTORS = {
+    "heart": "Por un lado, ",
+    "head": "En cuanto a tu línea de la cabeza, ",
+    "life": "Y en el plano vital, ",
+}
+_DEVELOPMENT_FALLBACK_CLOSING = (
+    "Estas fuerzas se entrelazan en tu camino para recordarte que tu historia no está escrita "
+    "de una sola vez, sino que se renueva cada vez que te escuchás con honestidad y das el "
+    "siguiente paso con confianza. Lo que hoy parece un cruce de caminos también es una "
+    "invitación a mirar tu recorrido con compasión y a elegir con más conciencia lo que querés "
+    "sostener de ahora en adelante."
+)
+
+
+def _normalize_line_descriptions(value: object) -> dict[str, str | None] | None:
+    if not isinstance(value, dict):
+        return None
+    normalized: dict[str, str | None] = {}
+    for key in LINE_KEYS:
+        item = value.get(key)
+        text = item.strip() if isinstance(item, str) else ""
+        normalized[key] = text or None
+    return normalized
+
+
+def _lower_first(text: str) -> str:
+    if len(text) >= 2 and text[0].isupper() and text[1].islower():
+        return text[0].lower() + text[1:]
+    return text
+
+
+def _finish_sentence(text: str) -> str:
+    stripped = text.strip()
+    if stripped and stripped[-1] not in ".!?…":
+        return f"{stripped}."
+    return stripped
+
+
+def _is_short_development(text: object) -> bool:
+    if not isinstance(text, str):
+        return True
+    stripped = text.strip()
+    return (
+        len(stripped) < MIN_DEVELOPMENT_CHARS
+        or len(stripped.split()) < MIN_DEVELOPMENT_WORDS
+    )
+
+
+def _enforce_development_length(content: dict) -> dict:
+    line_descriptions = content.get("line_descriptions")
+    if not isinstance(line_descriptions, dict):
+        return content
+    if not _is_short_development(content.get("desarrollo_breve")):
+        return content
+
+    fragments: list[str] = []
+    for key in LINE_KEYS:
+        text = line_descriptions.get(key)
+        if not isinstance(text, str) or not text.strip():
+            continue
+        connector = _DEVELOPMENT_CONNECTORS[key]
+        fragments.append(f"{connector}{_lower_first(_finish_sentence(text))}")
+
+    fragments.append(_DEVELOPMENT_FALLBACK_CLOSING)
+    content["desarrollo_breve"] = " ".join(fragments)
+    return content
 
 # Precios de Claude 3.5 Haiku (USD por millón de tokens)
 INPUT_COST_PER_MILLION = 0.80
@@ -119,7 +198,13 @@ def parse_ai_json(raw_text: str) -> dict:
     if missing:
         raise AIServiceError(f"AI response is missing required keys: {', '.join(missing)}")
 
-    return {key: str(parsed[key]) for key in REQUIRED_KEYS}
+    content = {key: str(parsed[key]) for key in REQUIRED_KEYS}
+    line_descriptions = _normalize_line_descriptions(
+        parsed.get("lineas") if "lineas" in parsed else parsed.get("line_descriptions")
+    )
+    if line_descriptions is not None:
+        content["line_descriptions"] = line_descriptions
+    return _enforce_development_length(content)
 
 
 def _resolve_image(image_path: str) -> tuple:

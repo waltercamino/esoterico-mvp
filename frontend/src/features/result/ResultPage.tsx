@@ -20,7 +20,6 @@ import { parseReadingResult } from '../../shared/lib/reading'
 import { isValidUuid, loadReadingFromSession, saveReadingToSession } from '../../shared/lib/session'
 import { usePageTitle } from '../../shared/lib/usePageTitle'
 import { useAuth } from '../../shared/ui/AuthController'
-import { GuardianFrame } from '../../shared/ui/GuardianFrame'
 import { LoadingRitual } from '../../shared/ui/LoadingRitual'
 import type { ProcessOrderResponse } from '../../shared/types/api'
 import { PalmVisualOverlay } from './PalmVisualOverlay'
@@ -29,6 +28,17 @@ type ResultState =
   | { phase: 'loading' }
   | { phase: 'ready'; payload: ProcessOrderResponse }
   | { phase: 'error'; message: string; locked: boolean; canRetry: boolean }
+
+function buildDownloadFileName(orderId: string, recipientName: string) {
+  const slug = recipientName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+  return `lectura-orathum${slug ? `-${slug}` : ''}-${orderId.slice(0, 8)}.png`
+}
 
 export function ResultPage() {
   const { orderId } = useParams<{ orderId: string }>()
@@ -241,7 +251,7 @@ export function ResultPage() {
       const dataUrl = canvas.toDataURL('image/png')
       const link = document.createElement('a')
       link.href = dataUrl
-      link.download = `lectura-orathum-${orderId.slice(0, 8)}.png`
+      link.download = buildDownloadFileName(orderId, recipientName)
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -287,7 +297,7 @@ export function ResultPage() {
               ref={resultCardRef}
               className="relative overflow-hidden rounded-xl border border-orathum-stone bg-orathum-ivory shadow-paper p-7 text-left sm:p-12 lg:p-14"
             >
-              <header className="flex items-start justify-between gap-4 border-b border-orathum-stone pb-6">
+              <header className="border-b border-orathum-stone pb-6">
                 <div className="min-w-0">
                   <p className="font-display text-2xl font-medium leading-none tracking-[0.14em] text-orathum-graphite">ORATHUM</p>
                   <p className="mt-2 break-words text-[0.65rem] font-semibold uppercase tracking-[0.28em] text-orathum-copper-deep/60">
@@ -299,12 +309,6 @@ export function ResultPage() {
                     </p>
                   )}
                 </div>
-                <GuardianFrame
-                  src="/guardian.png"
-                  size="sm"
-                  alt="Guardián de ORATHUM"
-                  className="shrink-0"
-                />
               </header>
 
               <section className="pt-10 text-center">
@@ -352,7 +356,11 @@ export function ResultPage() {
               )}
 
               {isImageReading && visualAnalysis?.lines && orderId && (
-                <PalmVisualOverlay orderId={orderId} analysis={visualAnalysis} />
+                <PalmVisualOverlay
+                  orderId={orderId}
+                  analysis={visualAnalysis}
+                  descriptions={reading.lineDescriptions}
+                />
               )}
 
               {developmentParagraphs.length > 0 && (

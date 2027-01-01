@@ -108,7 +108,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
             }}
             onClick={(event) => event.stopPropagation()}
           >
-            <GuardianFrame size="lg" className="h-full w-full">
+            <GuardianFrame size="lg" className="aspect-square h-full w-full !rounded-full">
               <button
                 type="button"
                 onClick={handleClose}
@@ -144,7 +144,7 @@ export function IntroBubble({ src, onClose }: IntroBubbleProps) {
                 playsInline
                 onEnded={handleClose}
                 onVolumeChange={(event) => setIsMuted(event.currentTarget.muted)}
-                className="h-full w-full vitrine-arch object-cover"
+                className="h-full w-full rounded-full object-cover"
               />
 
               <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-40 rounded-b-full bg-gradient-to-t from-orathum-deep via-orathum-deep/60 to-transparent" />

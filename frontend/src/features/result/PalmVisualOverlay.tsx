@@ -1,6 +1,10 @@
 import { orderImageUrl } from '../../shared/lib/orderImage'
-import { PALM_LINE_DESCRIPTIONS } from '../../shared/lib/palmLabels'
-import type { PalmLineAnalysis, PalmLineKey, PalmVisualAnalysis } from '../../shared/types/api'
+import type {
+  PalmLineAnalysis,
+  PalmLineDescriptions,
+  PalmLineKey,
+  PalmVisualAnalysis,
+} from '../../shared/types/api'
 
 const LINE_KEYS: PalmLineKey[] = ['heart', 'head', 'life']
 const MIN_CONFIDENCE = 0.4
@@ -55,9 +59,10 @@ function visibleLine(line: PalmLineAnalysis | undefined): line is PalmLineAnalys
 interface PalmVisualOverlayProps {
   orderId: string
   analysis: PalmVisualAnalysis
+  descriptions?: PalmLineDescriptions
 }
 
-export function PalmVisualOverlay({ orderId, analysis }: PalmVisualOverlayProps) {
+export function PalmVisualOverlay({ orderId, analysis, descriptions }: PalmVisualOverlayProps) {
   const drawnLines = LINE_KEYS.flatMap((key) => {
     const line = analysis.lines?.[key]
     return visibleLine(line) ? [{ key, line }] : []
@@ -115,6 +120,7 @@ export function PalmVisualOverlay({ orderId, analysis }: PalmVisualOverlayProps)
             const line = analysis.lines?.[key]
             const visible = visibleLine(line) ? line : null
             const meta = LINE_META[key]
+            const description = descriptions?.[key]?.trim()
             return (
               <div
                 key={key}
@@ -147,14 +153,9 @@ export function PalmVisualOverlay({ orderId, analysis }: PalmVisualOverlayProps)
                   }`}
                 >
                   {visible
-                    ? PALM_LINE_DESCRIPTIONS[key]
-                    : 'No identificada con seguridad'}
+                    ? description || 'Trazo identificado en tu palma'
+                    : 'No se identificó con claridad'}
                 </p>
-                {visible && (
-                  <p className="mt-1 text-[0.65rem] leading-5 text-orathum-graphite/45">
-                    Confianza {Math.round(visible.confidence * 100)}%
-                  </p>
-                )}
               </div>
             )
           })}
