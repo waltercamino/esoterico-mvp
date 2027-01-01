@@ -8,7 +8,7 @@ import { fadeUp } from '../../shared/lib/motion'
 import { useAuth } from '../../shared/ui/AuthController'
 import type { PaymentPreferenceResponse } from '../../shared/types/api'
 
-const PUBLIC_KEY = import.meta.env.VITE_MP_PUBLIC_KEY || 'APP_USR-3e7fcdd1-88da-43f1-8933-a6571e0318ee'
+const MP_PUBLIC_KEY = (import.meta.env.VITE_MP_PUBLIC_KEY || '').trim()
 
 interface PaymentFormProps {
   orderId: string
@@ -21,6 +21,7 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
   const { user } = useAuth()
   const [isProcessing, setIsProcessing] = useState(false)
   const [error, setError] = useState('')
+  const [installments, setInstallments] = useState(1)
   const [formData, setFormData] = useState({
     cardNumber: '',
     expirationMonth: '',
@@ -37,13 +38,18 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
     setError('')
 
     try {
+      if (!MP_PUBLIC_KEY) {
+        setError('El pago no está disponible: falta configurar VITE_MP_PUBLIC_KEY.')
+        return
+      }
+
       const payerEmail = user?.email?.trim()
       if (!payerEmail) {
         setError('Tu cuenta no tiene un correo asociado para procesar el pago. Vuelve a iniciar sesión.')
         return
       }
 
-      const cardToken = await createCardToken(PUBLIC_KEY, formData)
+      const { cardToken, paymentMethodId } = await createCardToken(MP_PUBLIC_KEY, formData)
 
       const payment = await apiRequest<PaymentPreferenceResponse>(
         `/payments/create-preference?order_id=${orderId}`,
@@ -52,6 +58,8 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
           body: JSON.stringify({
             card_token: cardToken,
             payer_email: payerEmail,
+            payment_method_id: paymentMethodId,
+            installments,
           }),
         }
       )
@@ -179,6 +187,27 @@ export function PaymentForm({ orderId, amount, currency, onSuccess }: PaymentFor
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="mp-installments"
+              className="text-xs font-semibold uppercase tracking-wider text-orathum-ivory/70"
+            >
+              Cuotas
+            </label>
+            <select
+              id="mp-installments"
+              value={installments}
+              onChange={(e) => setInstallments(Number(e.target.value))}
+              className="mt-1 w-full rounded-xl border border-orathum-copper/20 bg-orathum-ivory/10 px-4 py-3 text-orathum-ivory focus:border-orathum-copper-light focus:ring-2 focus:ring-orathum-copper-light/30"
+            >
+              {[1, 2, 3, 6, 12].map((option) => (
+                <option key={option} value={option} className="bg-orathum-plum">
+                  {option === 1 ? '1 pago' : `${option} cuotas`}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label
               htmlFor="mp-id-type"

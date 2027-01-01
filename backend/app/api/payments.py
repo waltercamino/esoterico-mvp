@@ -5,15 +5,44 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from ..core.config import settings
 from ..core.database import get_db
 from ..models.order import Order, OrderStatus
 from ..models.payment import Payment, PaymentStatus
 from ..models.user import User
 from ..schemas.order import NumerologyInput
-from ..services.payment_service import PaymentServiceError, build_payment_service
+from ..services.payment_service import (
+    PaymentServiceError,
+    build_payment_service,
+    verify_webhook_signature,
+)
 from .deps import find_accessible_order, get_current_user_optional, get_guest_id
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
+
+MAX_INSTALLMENTS = 24
+
+
+def _parse_installments(payload: dict) -> int:
+    raw_value = payload.get("installments", 1)
+    if isinstance(raw_value, bool):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="installments must be an integer",
+        )
+    try:
+        installments = int(raw_value)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="installments must be an integer",
+        ) from exc
+    if installments < 1 or installments > MAX_INSTALLMENTS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"installments must be between 1 and {MAX_INSTALLMENTS}",
+        )
+    return installments
 
 
 @router.post("/create-preference")
@@ -33,11 +62,18 @@ async def create_payment_preference(
 
     card_token = payload.get("card_token")
     payer_email = payload.get("payer_email")
+    payment_method_id = payload.get("payment_method_id")
     if not card_token or not payer_email:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="card_token and payer_email are required",
         )
+    if not isinstance(payment_method_id, str) or not payment_method_id.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="payment_method_id is required",
+        )
+    installments = _parse_installments(payload)
 
     order = find_accessible_order(db, order_id, guest_id, user)
     if not order:
@@ -47,7 +83,10 @@ async def create_payment_preference(
         order.user_id = user.id
         order.guest_id = None
     elif order.user_id != user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Order does not belong to current user")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Order does not belong to current user",
+        )
 
     if order.status not in [OrderStatus.DRAFT, OrderStatus.PENDING_PAYMENT]:
         raise HTTPException(
@@ -90,6 +129,8 @@ async def create_payment_preference(
             description=experience.name,
             card_token=str(card_token),
             payer_email=str(payer_email),
+            payment_method_id=payment_method_id.strip(),
+            installments=installments,
         )
     except PaymentServiceError as exc:
         raise HTTPException(
@@ -141,60 +182,125 @@ async def create_payment_preference(
     }
 
 
+def _extract_webhook_data_id(payload: dict, request: Request) -> str | None:
+    data = payload.get("data")
+    if isinstance(data, dict) and data.get("id") is not None:
+        return str(data["id"])
+    query_value = request.query_params.get("data.id")
+    return str(query_value) if query_value else None
+
+
 @router.post("/webhook")
 async def payment_webhook(request: Request, db: Session = Depends(get_db)):
-    """Webhook para recibir notificaciones de Mercado Pago."""
+    """Webhook firmado e idempotente para notificaciones de Mercado Pago."""
     try:
         payload = await request.json()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid JSON webhook payload",
+        ) from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid webhook payload",
+        )
 
+    data_id = _extract_webhook_data_id(payload, request)
+    if not data_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing data.id",
+        )
+
+    if not settings.MERCADOPAGO_WEBHOOK_SECRET:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Webhook verification is not configured",
+        )
+    if not verify_webhook_signature(
+        data_id,
+        request.headers.get("x-signature"),
+        request.headers.get("x-request-id"),
+        settings.MERCADOPAGO_WEBHOOK_SECRET,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid webhook signature",
+        )
+
+    try:
         payment_service = build_payment_service()
         result = payment_service.process_webhook(payload)
+    except PaymentServiceError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
-        order_id = result.get("external_reference")
-        if not order_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Missing external_reference",
-            )
+    order_id = result.get("external_reference")
+    if not order_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing external_reference",
+        )
+    try:
+        order_uuid = uuid.UUID(str(order_id))
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid external_reference",
+        ) from exc
 
-        try:
-            order_uuid = uuid.UUID(str(order_id))
-        except (ValueError, TypeError) as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid external_reference",
-            ) from exc
+    order = db.query(Order).filter(Order.id == order_uuid).first()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
 
-        order = db.query(Order).filter(Order.id == order_uuid).first()
-        if not order:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found")
+    payment = db.query(Payment).filter(Payment.order_id == order.id).first()
+    if not payment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
 
-        payment = db.query(Payment).filter(Payment.order_id == order.id).first()
-        if not payment:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found")
+    provider_payment_id = str(result.get("provider_payment_id") or "").strip()
+    if not provider_payment_id:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Payment provider did not return an order id",
+        )
+    if payment.provider_payment_id and str(payment.provider_payment_id) != provider_payment_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Notification does not match the stored payment reference",
+        )
 
-        mp_status = result["status"]
-        if mp_status == "approved":
-            payment.status = PaymentStatus.APPROVED
-            order.status = OrderStatus.PAID
-            payment.confirmed_at = payment.confirmed_at or datetime.utcnow()
-            order.paid_at = order.paid_at or datetime.utcnow()
-            if order.payment_id is None:
-                order.payment_id = payment.id
-        elif mp_status == "rejected":
-            payment.status = PaymentStatus.REJECTED
-            order.status = OrderStatus.FAILED
-        else:
-            payment.status = PaymentStatus.PENDING
+    mp_status = result["status"]
 
-        payment.provider_payment_id = result["provider_payment_id"]
-        payment.provider_response = payload
-
-        db.commit()
-
+    if payment.status == PaymentStatus.APPROVED and mp_status != "refunded":
+        return {"status": "ok"}
+    if payment.status == PaymentStatus.REFUNDED:
         return {"status": "ok"}
 
-    except Exception as exc:
-        db.rollback()
-        print(f"Webhook error: {exc}")
-        return {"status": "error", "detail": str(exc)}
+    now = datetime.utcnow()
+    if mp_status == "approved":
+        payment.status = PaymentStatus.APPROVED
+        payment.confirmed_at = payment.confirmed_at or now
+        if order.status != OrderStatus.COMPLETED:
+            order.status = OrderStatus.PAID
+        order.paid_at = order.paid_at or now
+        if order.payment_id is None:
+            order.payment_id = payment.id
+    elif mp_status == "refunded":
+        payment.status = PaymentStatus.REFUNDED
+    elif mp_status == "rejected":
+        payment.status = PaymentStatus.REJECTED
+        if order.status != OrderStatus.PAID:
+            order.status = OrderStatus.FAILED
+    else:
+        payment.status = PaymentStatus.PENDING
+
+    payment.provider_payment_id = provider_payment_id
+    payment.provider_response = payload
+
+    db.commit()
+
+    return {"status": "ok"}

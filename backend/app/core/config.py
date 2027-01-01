@@ -86,12 +86,16 @@ class Settings(BaseSettings):
     PALM_QUALITY_OK_THRESHOLD: int = 75
     PALM_QUALITY_WARN_THRESHOLD: int = 55
 
+    # Retención de fotos subidas (días)
+    UPLOAD_RETENTION_DAYS: int = 90
+
     # Payments
     PAYMENT_PROVIDER: Optional[str] = None
 
     # Mercado Pago
     MERCADOPAGO_ACCESS_TOKEN: str | None = None
     MERCADOPAGO_PUBLIC_KEY: str | None = None
+    MERCADOPAGO_WEBHOOK_SECRET: str | None = None
     MERCADOPAGO_WEBHOOK_URL: str = "http://localhost:8000/api/v1/payments/webhook"
     MERCADOPAGO_SUCCESS_URL: str = "http://localhost:5173/payment/success"
     MERCADOPAGO_FAILURE_URL: str = "http://localhost:5173/payment/failure"

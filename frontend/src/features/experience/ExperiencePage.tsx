@@ -459,7 +459,7 @@ export function ExperiencePage() {
           <motion.p variants={fadeUp} className="mt-8 max-w-md text-xs leading-5 text-orathum-graphite/60">
             {isTextExperience
               ? 'Tus datos se usan únicamente para generar esta lectura y no se comparten con terceros. Esta experiencia es simbólica y no reemplaza asesoramiento médico, legal ni financiero.'
-              : 'Tu fotografía se usa únicamente para generar esta lectura y no se comparte con terceros. Esta experiencia es simbólica y no reemplaza asesoramiento médico, legal ni financiero.'}
+              : 'Tu fotografía se procesa con proveedores de inteligencia artificial (Gemini, Groq u OpenRouter) para generar esta lectura y se conserva según nuestra política de retención de 90 días. Esta experiencia es simbólica y no reemplaza asesoramiento médico, legal ni financiero.'}
           </motion.p>
         </motion.section>
 

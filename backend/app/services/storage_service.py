@@ -1,9 +1,11 @@
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
+
+from ..core.config import settings
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # backend/
 UPLOAD_DIR = BASE_DIR / "uploads"
@@ -94,3 +96,67 @@ def resolve_upload_path(relative_path: str) -> Path:
     except ValueError as exc:
         raise ValueError("Path is outside the uploads directory") from exc
     return candidate
+
+
+def cleanup_expired_uploads(
+    retention_days: int | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict:
+    """Elimina archivos de uploads/ con antigüedad mayor a retention_days.
+
+    Devuelve un resumen con archivos y directorios eliminados y bytes liberados.
+    Los pedidos que referencian una imagen ya eliminada siguen funcionando:
+    el endpoint de imagen responde 404 y la lectura generada permanece intacta.
+    """
+    days = settings.UPLOAD_RETENTION_DAYS if retention_days is None else retention_days
+    if days < 0:
+        raise ValueError("retention_days must be non-negative")
+
+    current_time = now or datetime.now(timezone.utc)
+    if current_time.tzinfo is None:
+        current_time = current_time.replace(tzinfo=timezone.utc)
+    cutoff = current_time - timedelta(days=days)
+    upload_root = UPLOAD_DIR.resolve()
+
+    summary = {
+        "deleted_files": 0,
+        "deleted_dirs": 0,
+        "freed_bytes": 0,
+        "retention_days": days,
+    }
+    if not upload_root.is_dir():
+        return summary
+
+    for path in sorted(upload_root.rglob("*"), key=lambda item: len(item.parts), reverse=True):
+        try:
+            resolved = path.resolve()
+            resolved.relative_to(upload_root)
+        except (OSError, ValueError):
+            continue
+
+        if path.is_symlink():
+            continue
+
+        if path.is_file():
+            try:
+                modified = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+            except OSError:
+                continue
+            if modified < cutoff:
+                try:
+                    size = path.stat().st_size
+                    path.unlink()
+                except OSError:
+                    continue
+                summary["deleted_files"] += 1
+                summary["freed_bytes"] += size
+        elif path.is_dir():
+            try:
+                if not any(path.iterdir()):
+                    path.rmdir()
+                    summary["deleted_dirs"] += 1
+            except OSError:
+                continue
+
+    return summary
