@@ -4,6 +4,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
+import structlog
 
 from ..core.config import settings
 from ..core.database import get_db
@@ -16,11 +17,28 @@ from ..services.payment_service import (
     build_payment_service,
     verify_webhook_signature,
 )
+from .auth import limiter
 from .deps import find_accessible_order, get_current_user_optional, get_guest_id
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 
+security_logger = structlog.get_logger("orathum.security")
+
 MAX_INSTALLMENTS = 24
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _log_unauthorized(request: Request, status_code: int, reason: str) -> None:
+    security_logger.warning(
+        "unauthorized_access",
+        endpoint=request.url.path,
+        ip=_client_ip(request),
+        status_code=status_code,
+        reason=reason,
+    )
 
 
 def _parse_installments(payload: dict) -> int:
@@ -46,7 +64,9 @@ def _parse_installments(payload: dict) -> int:
 
 
 @router.post("/create-preference")
+@limiter.limit(settings.RATE_LIMIT_PAYMENT_CREATE)
 async def create_payment_preference(
+    request: Request,
     order_id: uuid.UUID,
     payload: dict,
     db: Session = Depends(get_db),
@@ -55,6 +75,7 @@ async def create_payment_preference(
 ):
     """Crea una Order en Mercado Pago con la tarjeta tokenizada."""
     if user is None:
+        _log_unauthorized(request, status.HTTP_401_UNAUTHORIZED, "payment_without_session")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required to process payment",
@@ -83,6 +104,7 @@ async def create_payment_preference(
         order.user_id = user.id
         order.guest_id = None
     elif order.user_id != user.id:
+        _log_unauthorized(request, status.HTTP_403_FORBIDDEN, "order_owned_by_other_user")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Order does not belong to current user",
@@ -174,6 +196,15 @@ async def create_payment_preference(
     db.commit()
     db.refresh(payment)
 
+    security_logger.info(
+        "payment_created",
+        order_id=str(order.id),
+        payment_id=str(payment.id),
+        status=mapped_status,
+        provider_payment_id=str(preference["order_id_mp"]),
+        ip=_client_ip(request),
+    )
+
     return {
         "order_id_mp": preference["order_id_mp"],
         "status": mapped_status,
@@ -191,6 +222,7 @@ def _extract_webhook_data_id(payload: dict, request: Request) -> str | None:
 
 
 @router.post("/webhook")
+@limiter.limit(settings.RATE_LIMIT_PAYMENT_WEBHOOK)
 async def payment_webhook(request: Request, db: Session = Depends(get_db)):
     """Webhook firmado e idempotente para notificaciones de Mercado Pago."""
     try:
@@ -224,6 +256,7 @@ async def payment_webhook(request: Request, db: Session = Depends(get_db)):
         request.headers.get("x-request-id"),
         settings.MERCADOPAGO_WEBHOOK_SECRET,
     ):
+        _log_unauthorized(request, status.HTTP_401_UNAUTHORIZED, "invalid_webhook_signature")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid webhook signature",
@@ -274,6 +307,13 @@ async def payment_webhook(request: Request, db: Session = Depends(get_db)):
         )
 
     mp_status = result["status"]
+    security_logger.info(
+        "webhook_received",
+        order_id=str(order.id),
+        status=mp_status,
+        provider_payment_id=provider_payment_id,
+        ip=_client_ip(request),
+    )
 
     if payment.status == PaymentStatus.APPROVED and mp_status != "refunded":
         return {"status": "ok"}

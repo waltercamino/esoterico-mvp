@@ -9,8 +9,11 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, ConfigDict
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+import structlog
 
 from ..core.auth import (
     build_apple_client_secret,
@@ -30,6 +33,36 @@ from ..models.user import User, UserProfile
 from .deps import get_current_user_optional
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
+
+limiter = Limiter(
+    key_func=get_remote_address,
+    headers_enabled=False,
+    retry_after="delta-seconds",
+)
+security_logger = structlog.get_logger("orathum.security")
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _log_login_failed(provider: str, request: Request, reason: str) -> None:
+    security_logger.warning(
+        "login_failed",
+        provider=provider,
+        ip=_client_ip(request),
+        reason=reason,
+    )
+
+
+def _log_login_success(provider: str, request: Request, user: User) -> None:
+    security_logger.info(
+        "login_success",
+        provider=provider,
+        ip=_client_ip(request),
+        email=user.email,
+        user_id=str(user.id),
+    )
 
 MOCK_ACCOUNTS = {
     "google": {"email": "prueba.google@esoterico.dev", "name": "Prueba Google"},
@@ -230,6 +263,7 @@ def current_user(user: User | None = Depends(get_current_user_optional)):
 
 
 @router.get("/google/login")
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 def google_login(request: Request, redirect_to: str = "/"):
     nonce = secrets.token_urlsafe(32)
     state = create_oauth_state(
@@ -261,6 +295,7 @@ def google_login(request: Request, redirect_to: str = "/"):
 
 
 @router.get("/google/callback")
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def google_callback(
     request: Request,
     code: str | None = None,
@@ -270,16 +305,19 @@ async def google_callback(
 ):
     state_payload = decode_oauth_state_payload(state)
     if not state_payload:
+        _log_login_failed("google", request, "invalid_state")
         return _frontend_redirect("/", "google_invalid_state")
     redirect_to = sanitize_redirect(state_payload.get("redirect_to"))
     guest_id = state_payload.get("guest_id") or request.cookies.get("guest_id")
     nonce = state_payload.get("nonce")
 
     if error or not code:
+        _log_login_failed("google", request, "cancelled")
         return _frontend_redirect(redirect_to, "google_cancelled")
 
     if code == "dev-mock":
         if not _dev_mock_enabled("google"):
+            _log_login_failed("google", request, "mock_disabled")
             return _frontend_redirect(redirect_to, "google_invalid_code")
         account = MOCK_ACCOUNTS["google"]
         user = _upsert_user_and_migrate(
@@ -291,6 +329,7 @@ async def google_callback(
         )
         response = _frontend_redirect(redirect_to)
         _set_session_cookie(response, user)
+        _log_login_success("google", request, user)
         return response
 
     try:
@@ -304,15 +343,23 @@ async def google_callback(
             guest_id=guest_id,
         )
     except (httpx.HTTPError, ValueError) as exc:
+        security_logger.warning(
+            "login_failed",
+            provider="google",
+            ip=_client_ip(request),
+            reason="token_verification_failed",
+        )
         print(f"[auth] Google OAuth error: {exc}")
         return _frontend_redirect(redirect_to, "google_failed")
 
     response = _frontend_redirect(redirect_to)
     _set_session_cookie(response, user)
+    _log_login_success("google", request, user)
     return response
 
 
 @router.get("/apple/login")
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 def apple_login(request: Request, redirect_to: str = "/"):
     nonce = secrets.token_urlsafe(32)
     state = create_oauth_state(
@@ -352,16 +399,19 @@ async def _handle_apple_callback(
 ):
     state_payload = decode_oauth_state_payload(state)
     if not state_payload:
+        _log_login_failed("apple", request, "invalid_state")
         return _frontend_redirect("/", "apple_invalid_state")
     redirect_to = sanitize_redirect(state_payload.get("redirect_to"))
     guest_id = state_payload.get("guest_id") or request.cookies.get("guest_id")
     nonce = state_payload.get("nonce")
 
     if not code:
+        _log_login_failed("apple", request, "cancelled")
         return _frontend_redirect(redirect_to, "apple_cancelled")
 
     if code == "dev-mock":
         if not _dev_mock_enabled("apple"):
+            _log_login_failed("apple", request, "mock_disabled")
             return _frontend_redirect(redirect_to, "apple_invalid_code")
         account = MOCK_ACCOUNTS["apple"]
         user = _upsert_user_and_migrate(
@@ -373,6 +423,7 @@ async def _handle_apple_callback(
         )
         response = _frontend_redirect(redirect_to)
         _set_session_cookie(response, user)
+        _log_login_success("apple", request, user)
         return response
 
     try:
@@ -397,15 +448,23 @@ async def _handle_apple_callback(
             guest_id=guest_id,
         )
     except (httpx.HTTPError, ValueError) as exc:
+        security_logger.warning(
+            "login_failed",
+            provider="apple",
+            ip=_client_ip(request),
+            reason="token_verification_failed",
+        )
         print(f"[auth] Apple OAuth error: {exc}")
         return _frontend_redirect(redirect_to, "apple_failed")
 
     response = _frontend_redirect(redirect_to)
     _set_session_cookie(response, user)
+    _log_login_success("apple", request, user)
     return response
 
 
 @router.post("/apple/callback")
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def apple_callback_post(request: Request, db: Session = Depends(get_db)):
     form = await request.form()
     return await _handle_apple_callback(
@@ -418,6 +477,7 @@ async def apple_callback_post(request: Request, db: Session = Depends(get_db)):
 
 
 @router.get("/apple/callback")
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def apple_callback_get(
     request: Request,
     code: str | None = None,

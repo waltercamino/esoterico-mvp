@@ -9,7 +9,7 @@ from ..core.config import settings
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # backend/
 UPLOAD_DIR = BASE_DIR / "uploads"
-MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 ALLOWED_CONTENT_TYPES = {
     "image/jpeg": ".jpg",
@@ -41,7 +41,7 @@ def _safe_guest_id(guest_id: str) -> str:
 def _sanitize_filename(filename: str | None, extension: str) -> str:
     name = (filename or "").replace("\\", "/").split("/")[-1]
     stem = Path(name).stem
-    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("._") or "image"
+    stem = re.sub(r"[^A-Za-z0-9.-]+", "-", stem).strip(".-") or "image"
     stem = stem[:80]
     return f"{stem}{extension}"
 
@@ -58,8 +58,8 @@ async def save_upload_file(file: UploadFile, guest_id: str) -> str:
     data = await file.read(MAX_FILE_SIZE + 1)
     if len(data) > MAX_FILE_SIZE:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="File too large. Maximum size is 5MB.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File too large. Maximum size is 10MB.",
         )
     if not data:
         raise HTTPException(

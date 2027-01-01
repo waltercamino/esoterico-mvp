@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     # Retención de fotos subidas (días)
     UPLOAD_RETENTION_DAYS: int = 90
 
+    # Rate limiting (slowapi, almacenamiento en memoria)
+    RATE_LIMIT_PAYMENT_CREATE: str = "5/minute"
+    RATE_LIMIT_PAYMENT_WEBHOOK: str = "30/minute"
+    RATE_LIMIT_AUTH: str = "10/minute"
+
     # Payments
     PAYMENT_PROVIDER: Optional[str] = None
 
