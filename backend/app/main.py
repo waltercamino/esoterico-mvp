@@ -89,8 +89,15 @@ app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(
-        dict.fromkeys([settings.FRONTEND_URL.rstrip("/"), "http://localhost:5173", "https://localhost:5173"])
-    ),  # Vite dev server
+        dict.fromkeys(
+            [
+                settings.FRONTEND_URL.rstrip("/"),
+                "https://orathum.vercel.app",
+                "http://localhost:5173",
+                "https://localhost:5173",
+            ]
+        )
+    ),  # Vercel + Vite dev server
     allow_credentials=True,  # IMPORTANTE para que el frontend envíe/reciba cookies
     allow_methods=["*"],
     allow_headers=["*"],
