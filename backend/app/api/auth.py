@@ -1,6 +1,6 @@
-import base64
 import json
 import re
+import secrets
 import uuid
 from datetime import date
 from urllib.parse import urlencode
@@ -16,9 +16,12 @@ from ..core.auth import (
     build_apple_client_secret,
     create_oauth_state,
     create_session_token,
-    decode_oauth_state,
+    decode_oauth_state_payload,
+    is_apple_configured,
     is_production,
     sanitize_redirect,
+    verify_apple_id_token,
+    verify_google_id_token,
 )
 from ..core.config import settings
 from ..core.database import get_db
@@ -51,12 +54,7 @@ def _google_configured() -> bool:
 
 
 def _apple_configured() -> bool:
-    return bool(
-        settings.APPLE_CLIENT_ID
-        and settings.APPLE_TEAM_ID
-        and settings.APPLE_KEY_ID
-        and settings.APPLE_PRIVATE_KEY
-    )
+    return is_apple_configured()
 
 
 def _dev_mock_enabled(provider: str) -> bool:
@@ -89,9 +87,12 @@ def _set_session_cookie(response: Response, user: User) -> None:
     )
 
 
-def _migrate_guest_orders(db: Session, request: Request, user: User) -> int:
-    guest_id = request.cookies.get("guest_id")
+def _migrate_guest_orders(db: Session, guest_id: str | None, user: User) -> int:
     if not guest_id:
+        return 0
+    try:
+        guest_id = str(uuid.UUID(str(guest_id)))
+    except (ValueError, TypeError, AttributeError):
         return 0
 
     orders = db.scalars(
@@ -133,12 +134,12 @@ def _migrate_guest_orders(db: Session, request: Request, user: User) -> int:
 
 def _upsert_user_and_migrate(
     db: Session,
-    request: Request,
     *,
     provider: str,
     email: str | None,
     name: str | None,
     avatar_url: str | None = None,
+    guest_id: str | None = None,
 ) -> User:
     normalized_email = (email or "").strip().lower()
     if not normalized_email:
@@ -162,13 +163,13 @@ def _upsert_user_and_migrate(
         if not user.auth_provider:
             user.auth_provider = provider
 
-    _migrate_guest_orders(db, request, user)
+    _migrate_guest_orders(db, guest_id, user)
     db.commit()
     db.refresh(user)
     return user
 
 
-async def _exchange_google_code(code: str) -> dict:
+async def _exchange_google_code(code: str, nonce: str | None = None) -> dict:
     async with httpx.AsyncClient(timeout=15.0) as client:
         token_response = await client.post(
             "https://oauth2.googleapis.com/token",
@@ -181,38 +182,21 @@ async def _exchange_google_code(code: str) -> dict:
             },
         )
         token_response.raise_for_status()
-        access_token = token_response.json().get("access_token")
-        if not access_token:
-            raise ValueError("Google token response did not include access_token")
+        token_payload = token_response.json()
 
-        info_response = await client.get(
-            "https://www.googleapis.com/oauth2/v3/userinfo",
-            headers={"Authorization": f"Bearer {access_token}"},
-        )
-        info_response.raise_for_status()
-        info = info_response.json()
+    id_token = token_payload.get("id_token")
+    if not isinstance(id_token, str) or not id_token:
+        raise ValueError("Google token response did not include id_token")
 
+    claims = await verify_google_id_token(id_token, expected_nonce=nonce)
     return {
-        "email": info.get("email"),
-        "name": info.get("name") or info.get("given_name"),
-        "avatar_url": info.get("picture"),
+        "email": claims.get("email"),
+        "name": claims.get("name") or claims.get("given_name"),
+        "avatar_url": claims.get("picture"),
     }
 
 
-def _decode_jwt_payload(token: str) -> dict:
-    try:
-        payload_segment = token.split(".")[1]
-        padding = "=" * (-len(payload_segment) % 4)
-        decoded = base64.urlsafe_b64decode(payload_segment + padding)
-        payload = json.loads(decoded)
-    except (IndexError, ValueError, json.JSONDecodeError) as exc:
-        raise ValueError("Invalid Apple id_token") from exc
-    if not isinstance(payload, dict):
-        raise ValueError("Invalid Apple id_token payload")
-    return payload
-
-
-async def _exchange_apple_code(code: str) -> dict:
+async def _exchange_apple_code(code: str, nonce: str | None = None) -> dict:
     client_secret = build_apple_client_secret()
     if not client_secret:
         raise ValueError("Apple OAuth is not fully configured")
@@ -233,9 +217,9 @@ async def _exchange_apple_code(code: str) -> dict:
         payload = token_response.json()
 
     id_token = payload.get("id_token")
-    if not id_token:
+    if not isinstance(id_token, str) or not id_token:
         raise ValueError("Apple token response did not include id_token")
-    claims = _decode_jwt_payload(id_token)
+    claims = await verify_apple_id_token(id_token, expected_nonce=nonce)
     email = claims.get("email") or f"{claims.get('sub', 'apple-user')}@privaterelay.appleid.com"
     return {"email": email, "name": None, "avatar_url": None}
 
@@ -246,8 +230,13 @@ def current_user(user: User | None = Depends(get_current_user_optional)):
 
 
 @router.get("/google/login")
-def google_login(redirect_to: str = "/"):
-    state = create_oauth_state(redirect_to)
+def google_login(request: Request, redirect_to: str = "/"):
+    nonce = secrets.token_urlsafe(32)
+    state = create_oauth_state(
+        redirect_to,
+        guest_id=request.cookies.get("guest_id"),
+        nonce=nonce,
+    )
     if _dev_mock_enabled("google"):
         query = urlencode({"code": "dev-mock", "state": state})
         return RedirectResponse(f"{settings.GOOGLE_REDIRECT_URI}?{query}", status_code=302)
@@ -263,6 +252,7 @@ def google_login(redirect_to: str = "/"):
             "response_type": "code",
             "scope": "openid email profile",
             "state": state,
+            "nonce": nonce,
             "access_type": "offline",
             "prompt": "select_account",
         }
@@ -278,7 +268,13 @@ async def google_callback(
     error: str | None = None,
     db: Session = Depends(get_db),
 ):
-    redirect_to = decode_oauth_state(state)
+    state_payload = decode_oauth_state_payload(state)
+    if not state_payload:
+        return _frontend_redirect("/", "google_invalid_state")
+    redirect_to = sanitize_redirect(state_payload.get("redirect_to"))
+    guest_id = state_payload.get("guest_id") or request.cookies.get("guest_id")
+    nonce = state_payload.get("nonce")
+
     if error or not code:
         return _frontend_redirect(redirect_to, "google_cancelled")
 
@@ -288,24 +284,24 @@ async def google_callback(
         account = MOCK_ACCOUNTS["google"]
         user = _upsert_user_and_migrate(
             db,
-            request,
             provider="google",
             email=account["email"],
             name=account["name"],
+            guest_id=guest_id,
         )
         response = _frontend_redirect(redirect_to)
         _set_session_cookie(response, user)
         return response
 
     try:
-        profile = await _exchange_google_code(code)
+        profile = await _exchange_google_code(code, nonce)
         user = _upsert_user_and_migrate(
             db,
-            request,
             provider="google",
             email=profile.get("email"),
             name=profile.get("name"),
             avatar_url=profile.get("avatar_url"),
+            guest_id=guest_id,
         )
     except (httpx.HTTPError, ValueError) as exc:
         print(f"[auth] Google OAuth error: {exc}")
@@ -317,8 +313,13 @@ async def google_callback(
 
 
 @router.get("/apple/login")
-def apple_login(redirect_to: str = "/"):
-    state = create_oauth_state(redirect_to)
+def apple_login(request: Request, redirect_to: str = "/"):
+    nonce = secrets.token_urlsafe(32)
+    state = create_oauth_state(
+        redirect_to,
+        guest_id=request.cookies.get("guest_id"),
+        nonce=nonce,
+    )
     if _dev_mock_enabled("apple"):
         query = urlencode({"code": "dev-mock", "state": state})
         return RedirectResponse(f"{settings.APPLE_REDIRECT_URI}?{query}", status_code=302)
@@ -335,6 +336,7 @@ def apple_login(redirect_to: str = "/"):
             "scope": "name email",
             "response_mode": "form_post",
             "state": state,
+            "nonce": nonce,
         }
     )
     return RedirectResponse(f"https://appleid.apple.com/auth/authorize?{query}", status_code=302)
@@ -348,7 +350,13 @@ async def _handle_apple_callback(
     user_payload: str | None,
     db: Session,
 ):
-    redirect_to = decode_oauth_state(state)
+    state_payload = decode_oauth_state_payload(state)
+    if not state_payload:
+        return _frontend_redirect("/", "apple_invalid_state")
+    redirect_to = sanitize_redirect(state_payload.get("redirect_to"))
+    guest_id = state_payload.get("guest_id") or request.cookies.get("guest_id")
+    nonce = state_payload.get("nonce")
+
     if not code:
         return _frontend_redirect(redirect_to, "apple_cancelled")
 
@@ -358,17 +366,17 @@ async def _handle_apple_callback(
         account = MOCK_ACCOUNTS["apple"]
         user = _upsert_user_and_migrate(
             db,
-            request,
             provider="apple",
             email=account["email"],
             name=account["name"],
+            guest_id=guest_id,
         )
         response = _frontend_redirect(redirect_to)
         _set_session_cookie(response, user)
         return response
 
     try:
-        profile = await _exchange_apple_code(code)
+        profile = await _exchange_apple_code(code, nonce)
         name: str | None = None
         if user_payload:
             try:
@@ -382,11 +390,11 @@ async def _handle_apple_callback(
                 name = None
         user = _upsert_user_and_migrate(
             db,
-            request,
             provider="apple",
             email=profile.get("email"),
             name=name,
             avatar_url=profile.get("avatar_url"),
+            guest_id=guest_id,
         )
     except (httpx.HTTPError, ValueError) as exc:
         print(f"[auth] Apple OAuth error: {exc}")

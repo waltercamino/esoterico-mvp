@@ -1,5 +1,14 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+import logging
 from typing import Optional
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_SECRET_KEY = "change-this-in-production"
+MIN_SECRET_KEY_BYTES = 32
+
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "ORATHUM"
@@ -11,7 +20,7 @@ class Settings(BaseSettings):
     DATABASE_POOL_SIZE: int = 5
 
     # Security
-    SECRET_KEY: str = "change-this-in-production"
+    SECRET_KEY: str = DEFAULT_SECRET_KEY
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
@@ -30,6 +39,7 @@ class Settings(BaseSettings):
     APPLE_TEAM_ID: str | None = None
     APPLE_KEY_ID: str | None = None
     APPLE_PRIVATE_KEY: str | None = None
+    APPLE_PRIVATE_KEY_PATH: str | None = None
     APPLE_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/apple/callback"
 
     # AI
@@ -91,5 +101,26 @@ class Settings(BaseSettings):
         env_file=".env",
         case_sensitive=True,
     )
+
+    @model_validator(mode="after")
+    def _validate_secret_key(self) -> "Settings":
+        environment = self.ENVIRONMENT.strip().lower()
+        secret_is_default = self.SECRET_KEY == DEFAULT_SECRET_KEY
+        secret_is_short = len(self.SECRET_KEY.encode("utf-8")) < MIN_SECRET_KEY_BYTES
+
+        if environment in {"production", "prod"}:
+            if secret_is_default or secret_is_short:
+                raise ValueError(
+                    "SECRET_KEY must be set to a non-default value of at least "
+                    f"{MIN_SECRET_KEY_BYTES} bytes in production"
+                )
+        elif secret_is_default or secret_is_short:
+            logger.warning(
+                "SECRET_KEY is using an insecure value (default or shorter than %s bytes); "
+                "set a strong SECRET_KEY before deploying to production",
+                MIN_SECRET_KEY_BYTES,
+            )
+        return self
+
 
 settings = Settings()

@@ -9,6 +9,7 @@ python-dotenv==1.0.1
 python-multipart==0.0.18
 pytest==8.3.4
 httpx==0.28.1
+cryptography>=42.0.0
 anthropic==0.45.2
 google-generativeai==0.8.6
 mercadopago>=2.3.0
